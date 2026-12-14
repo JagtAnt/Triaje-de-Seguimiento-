@@ -63,9 +63,9 @@ test('list: incluye conteos de subtareas para no pedir el detalle de cada caso (
   await store.putCase({
     ...stored,
     subtasks: [
-      { subtaskId: 'st-1', title: 'a', done: true },
-      { subtaskId: 'st-2', title: 'b', done: false },
-      { subtaskId: 'st-3', title: 'c', done: true },
+      { id: 'st-1', text: 'a', done: true },
+      { id: 'st-2', text: 'b', done: false },
+      { id: 'st-3', text: 'c', done: true },
     ],
   });
   const { data } = parse(await casesModule.list(req('GET'), store, CTX));
