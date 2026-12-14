@@ -79,7 +79,14 @@ export default function App() {
   }, []);
 
   const hydrateMissingDetails = useCallback(async (list: CaseSummary[]) => {
+    // Si GET /cases ya trae los conteos de subtareas, no se pide el detalle de cada caso
+    // (N+1). Con el throttling del stage (burst 10) eso causaba 429 con 10 o mas casos.
     const missingIds = list
+      .filter(
+        (item) =>
+          typeof item.subtasksCount !== 'number' ||
+          typeof item.subtasksDoneCount !== 'number'
+      )
       .map((item) => item.caseId)
       .filter((id) => !caseDetailsRef.current[id]);
 

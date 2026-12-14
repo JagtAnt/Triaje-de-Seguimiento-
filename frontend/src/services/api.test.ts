@@ -38,8 +38,12 @@ test('Demo client: GET /cases cumple el contrato sin campos no autorizados', asy
     'note',
     'priority',
     'status',
+    'subtasksCount',
+    'subtasksDoneCount',
     'updatedAt',
   ]);
+  assert.equal(typeof first.subtasksCount, 'number');
+  assert.equal(typeof first.subtasksDoneCount, 'number');
   assert.equal('regenerateDraft' in client, false);
 });
 

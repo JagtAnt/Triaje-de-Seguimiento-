@@ -222,6 +222,8 @@ export function createMockApiStore(options: { nowFn?: () => number } = {}) {
           priority: c.priority,
           note: c.note,
           updatedAt: c.updatedAt,
+          subtasksCount: c.subtasks.length,
+          subtasksDoneCount: c.subtasks.filter((s) => s.done).length,
         }));
 
       return { status: 200, body: { data: summaryList } };
