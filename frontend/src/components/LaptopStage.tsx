@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { LAPTOP_SCENE_IMAGE } from '../config/config';
 
 interface LaptopStageProps {
@@ -39,6 +40,54 @@ function useViewportTier(): ViewportTier {
   return tier;
 }
 
+// "Acercar pantalla": la pantalla de la laptop crece hasta ocupar casi todo el alto disponible y se
+// ocultan la foto y el título de fondo. El contenido usa unidades cqw, así que escala en proporción
+// sin rediseñarse. La elección se recuerda entre visitas.
+export const SCREEN_ZOOM_STORAGE_KEY = 'triaje.analitica.zoom';
+/** Proporción ancho/alto de la pantalla dentro de la foto (40.6% x 49.3% de un lienzo 16:9). */
+export const LAPTOP_SCREEN_ASPECT = 1.465;
+
+function readZoom(): boolean {
+  try {
+    return window.localStorage.getItem(SCREEN_ZOOM_STORAGE_KEY) === 'cerca';
+  } catch {
+    return false;
+  }
+}
+
+function useScreenZoom() {
+  const [zoomed, setZoomed] = useState<boolean>(() =>
+    typeof window === 'undefined' ? false : readZoom()
+  );
+  const toggle = useCallback(() => {
+    setZoomed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SCREEN_ZOOM_STORAGE_KEY, next ? 'cerca' : 'escritorio');
+      } catch {
+        // Sin almacenamiento: la elección dura lo que dure la visita.
+      }
+      return next;
+    });
+  }, []);
+  return { zoomed, toggle };
+}
+
+function ZoomToggle({ zoomed, onToggle }: { zoomed: boolean; onToggle: () => void }) {
+  const Icon = zoomed ? Minimize2 : Maximize2;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={zoomed}
+      className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0A0F1E]/80 px-3 py-1.5 font-sans text-[13px] font-medium text-slate-200 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)]"
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {zoomed ? 'Volver al escritorio' : 'Acercar pantalla'}
+    </button>
+  );
+}
+
 /**
  * Escenario fotográfico de Analítica:
  * - >= 1280px ('wide'): título gigante "Analítica" al fondo superior recortado por la tapa del laptop;
@@ -56,13 +105,72 @@ export function LaptopStage({
 }: LaptopStageProps) {
   const prefersReducedMotion = useReducedMotion();
   const tier = useViewportTier();
+  const { zoomed: zoomPreferred, toggle: toggleZoom } = useScreenZoom();
+  // En móvil la pantalla ya ocupa todo el ancho: no hay nada que acercar.
+  const canZoom = tier !== 'mobile';
+  const zoomed = canZoom && zoomPreferred;
+
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKey = (event: KeyboardEvent) => {
+      // Esc vuelve al escritorio, salvo que haya un diálogo abierto (la guía usa Esc para cerrarse).
+      if (event.key === 'Escape' && !document.querySelector('[role="dialog"]')) toggleZoom();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomed, toggleZoom]);
 
   return (
     <div className="relative min-h-[calc(100vh-65px)] w-full overflow-x-clip pb-4">
-      {/* Título gigante al fondo superior, detrás del laptop */}
-      {topBackdrop}
+      {/* Título gigante al fondo superior, detrás del laptop (oculto al acercar la pantalla) */}
+      {!zoomed && topBackdrop}
 
-      {tier === 'wide' ? (
+      {canZoom && (
+        <div className="absolute right-6 top-4 z-40 lg:right-8">
+          <ZoomToggle zoomed={zoomed} onToggle={toggleZoom} />
+        </div>
+      )}
+
+      {zoomed ? (
+        <div
+          className={`relative z-10 px-8 pt-16 ${
+            tier === 'wide' ? 'flex items-center gap-6' : ''
+          }`}
+        >
+          {tier === 'wide' && (
+            <div className="relative z-30 w-[20%] shrink-0 self-center">{leftPanel}</div>
+          )}
+
+          <div className="relative z-10 flex min-w-0 flex-1 justify-center">
+            <motion.div
+              initial={
+                prefersReducedMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }
+              }
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.4, ease: [0.16, 1, 0.3, 1] }}
+              data-laptop-screen-body="true"
+              className="relative overflow-hidden rounded-xl bg-[#0A0F1E] text-slate-100 shadow-[0_30px_80px_-20px_rgba(77,163,255,0.25)]"
+              style={{
+                containerType: 'inline-size',
+                width: `min(100%, calc((100vh - 190px) * ${LAPTOP_SCREEN_ASPECT}))`,
+                aspectRatio: String(LAPTOP_SCREEN_ASPECT),
+                border: '1px solid rgba(148, 163, 184, 0.22)',
+              }}
+            >
+              {children}
+            </motion.div>
+          </div>
+
+          {tier === 'wide' ? (
+            <div className="relative z-30 w-[20%] shrink-0 self-center">{rightPanel}</div>
+          ) : (
+            <div className="mx-auto mt-6 grid w-full max-w-[960px] grid-cols-1 items-start gap-6 md:grid-cols-2">
+              <div>{leftPanel}</div>
+              <div>{rightPanel}</div>
+            </div>
+          )}
+        </div>
+      ) : tier === 'wide' ? (
         <div className="relative z-10 flex items-center gap-6 px-8 pt-[clamp(84px,7.5vw,144px)]">
           {/* Columna izquierda (22%): Sugerencias IA / Notas adhesivas */}
           <div className="relative z-30 w-[22%] shrink-0 self-center">{leftPanel}</div>

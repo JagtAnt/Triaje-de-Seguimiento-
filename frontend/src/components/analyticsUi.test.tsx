@@ -145,3 +145,16 @@ test('Analítica sin datos no inventa frases ni señales', () => {
   const html = screen({ analytics: null, isLoadingAnalytics: true });
   assert.doesNotMatch(html, /data-tone=/);
 });
+
+test('LaptopStage: ofrece acercar la pantalla sin quitar la escena por defecto', async () => {
+  const { LaptopStage, LAPTOP_SCREEN_ASPECT } = await import('./LaptopStage');
+  const html = renderToStaticMarkup(
+    <LaptopStage topBackdrop={<span>fondo-analitica</span>}>
+      <p>contenido</p>
+    </LaptopStage>
+  );
+  assert.match(html, /Acercar pantalla/);
+  assert.match(html, /aria-pressed="false"/);
+  assert.match(html, /fondo-analitica/, 'la escena de escritorio sigue siendo la vista por defecto');
+  assert.ok(LAPTOP_SCREEN_ASPECT > 1.4 && LAPTOP_SCREEN_ASPECT < 1.5);
+});
