@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, ArrowUpRight, Loader2, Sparkles } from 'lucide
 import { IS_MOCK_MODE } from '../config/config';
 import type { Bottlenecks, CaseSummary, RecommendationsResponse } from '../types/triaje';
 import { formatRelativeMinutes } from '../utils/time';
+import { contextSwitchesHint } from './indicatorReading';
 
 // --- Presion operativa (bottlenecks): presentacion por estado, respetando el diseño glass-panel ---
 const BOTTLENECK_STATUS_META: Record<
@@ -102,6 +103,9 @@ export function BottlenecksPanel({ bottlenecks }: BottlenecksPanelProps) {
           </dd>
         </div>
       </dl>
+      <p className="mt-2 font-sans text-xs leading-snug text-slate-300">
+        {contextSwitchesHint(bottlenecks.totalContextSwitches)}
+      </p>
 
       {/* Franjas pico, cuando aplica */}
       {hasPeaks && (

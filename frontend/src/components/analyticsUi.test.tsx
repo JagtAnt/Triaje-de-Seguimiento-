@@ -124,3 +124,24 @@ test('Recomendaciones: estados de error, carga y vacío', () => {
   const empty = renderToStaticMarkup(<SuggestionsStickyColumn recommendationsData={null} isLoading={false} error="" />);
   assert.match(empty, /Aquí aparecerán tus sugerencias/);
 });
+
+test('Analítica explica cada número con una frase y una señal con texto', () => {
+  const html = screen({
+    analytics: {
+      ...analytics,
+      contextSwitches: { value: 22, insufficientData: false },
+      resolvedVsStalled: { resolved: 3, stalled: 2, thresholdMinutes: 20 },
+    } as AnalyticsIndicators,
+  });
+  assert.match(html, /22 veces saltaste entre más de 3 casos en 20 min\. Lo ideal: 0–2\./);
+  assert.match(html, /data-tone="alert"/);
+  assert.match(html, /Revisar/);
+  assert.match(html, /2 casos llevan más de 20 min sin avance\./);
+  assert.match(html, /1 vez terminaste varias tareas seguidas del mismo caso \(2 en total\)\./);
+  assert.match(html, /3 casos cerrados en total\./);
+});
+
+test('Analítica sin datos no inventa frases ni señales', () => {
+  const html = screen({ analytics: null, isLoadingAnalytics: true });
+  assert.doesNotMatch(html, /data-tone=/);
+});

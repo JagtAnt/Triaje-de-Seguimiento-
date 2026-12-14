@@ -4,6 +4,14 @@ import { Info, Loader2, Sparkles } from 'lucide-react';
 import { DISPLAY_TIMEZONE, STALLED_THRESHOLD_MINUTES } from '../config/config';
 import type { AnalyticsIndicators, CaseSummary } from '../types/triaje';
 import { HourlyActivityChart } from './HourlyActivityChart';
+import {
+  readDispersion,
+  readFocus,
+  readResolved,
+  readStalled,
+  type IndicatorReading,
+  type ReadingTone,
+} from './indicatorReading';
 
 interface LaptopAnalyticsScreenProps {
   analytics: AnalyticsIndicators | null;
@@ -97,6 +105,37 @@ function WidgetInfoButton({
         </div>
       )}
     </div>
+  );
+}
+
+const TONE_COLOR: Record<ReadingTone, string> = {
+  good: '#7EE0A8',
+  watch: '#FFD36B',
+  alert: '#FF8A3D',
+  neutral: '#8FA2C4',
+};
+
+/** Frase que explica el número y, si aplica, una señal con texto (no solo color). */
+function ReadingLine({ reading }: { reading: IndicatorReading }) {
+  const color = TONE_COLOR[reading.tone];
+  return (
+    <p
+      className="mt-1 font-sans leading-snug text-slate-300"
+      style={{ fontSize: 'max(11.5px, 1.2cqw)' }}
+      data-tone={reading.tone}
+    >
+      {reading.toneLabel && (
+        <span className="mr-1.5 inline-flex items-center gap-1 font-medium" style={{ color }}>
+          <span
+            aria-hidden="true"
+            className="inline-block h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: color }}
+          />
+          {reading.toneLabel}:
+        </span>
+      )}
+      {reading.text}
+    </p>
   );
 }
 
@@ -209,6 +248,8 @@ function FocusBlocksSummary({
           {subtasksInBlocks === 1 ? 'subtarea en bloques' : 'subtareas en bloques'}
         </span>
       </div>
+
+      <ReadingLine reading={readFocus(focusBlocks, subtasksInBlocks, false)} />
     </div>
   );
 }
@@ -342,6 +383,7 @@ export function LaptopAnalyticsScreen({
           >
             {hasNoData ? '—' : <AnimatedCountUp value={resolvedCount} />}
           </div>
+          {!hasNoData && <ReadingLine reading={readResolved(resolvedCount)} />}
 
           <MiniSparkline values={sparkValues} color="#7CC8FF" />
         </motion.article>
@@ -361,9 +403,6 @@ export function LaptopAnalyticsScreen({
               </h2>
               <WidgetInfoButton definition={`Casos pendientes sin actividad registrada por más de ${thresholdMinutes} minutos.`} />
             </div>
-            <p className="mt-0.5 font-sans text-[12px] leading-tight text-[#8FA2C4] tabular-nums">
-              Umbral: {thresholdMinutes} min
-            </p>
           </div>
 
           <div
@@ -372,6 +411,7 @@ export function LaptopAnalyticsScreen({
           >
             {hasNoData ? '—' : <AnimatedCountUp value={stalledCount} />}
           </div>
+          {!hasNoData && <ReadingLine reading={readStalled(stalledCount, thresholdMinutes)} />}
 
           <MiniSparkline
             values={[...sparkValues].reverse()}
@@ -391,7 +431,7 @@ export function LaptopAnalyticsScreen({
             >
               DISPERSIÓN
             </h2>
-            <WidgetInfoButton definition="Tramos de 20 minutos de hoy en los que pasaste por más de 3 casos distintos." />
+            <WidgetInfoButton definition="Tramos de 20 minutos de hoy en los que pasaste por más de 3 casos distintos. Es distinto de los cambios de contexto, que cuentan cada vez que pasas de un caso a otro." />
           </div>
 
           {hasNoData ? (
@@ -406,9 +446,7 @@ export function LaptopAnalyticsScreen({
               <span className="inline-block rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 font-sans text-[12px] font-medium text-slate-200">
                 Datos insuficientes
               </span>
-              <p className="font-sans text-[11px] leading-tight text-[#8FA2C4]">
-                Sin cambios de caso registrados
-              </p>
+              <ReadingLine reading={readDispersion(0, true)} />
             </div>
           ) : (
             <div
@@ -417,6 +455,9 @@ export function LaptopAnalyticsScreen({
             >
               <AnimatedCountUp value={criticalWindowsCount} />
             </div>
+          )}
+          {!hasNoData && !contextInsufficientData && (
+            <ReadingLine reading={readDispersion(criticalWindowsCount, false)} />
           )}
 
           <MiniSparkline
