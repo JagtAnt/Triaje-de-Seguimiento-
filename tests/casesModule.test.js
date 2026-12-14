@@ -55,6 +55,28 @@ test('list: devuelve resumen de los casos del usuario', async () => {
   assert.ok('caseId' in data[0] && 'status' in data[0] && 'updatedAt' in data[0]);
 });
 
+test('list: incluye conteos de subtareas para no pedir el detalle de cada caso (evita 429)', async () => {
+  const store = createMemoryStore();
+  const { data: created } = await createCase(store, 'con subtareas');
+  await createCase(store, 'sin subtareas');
+  const stored = await store.getCase(CTX.demoUserId, created.caseId);
+  await store.putCase({
+    ...stored,
+    subtasks: [
+      { id: 'st-1', text: 'a', done: true },
+      { id: 'st-2', text: 'b', done: false },
+      { id: 'st-3', text: 'c', done: true },
+    ],
+  });
+  const { data } = parse(await casesModule.list(req('GET'), store, CTX));
+  const conSub = data.find((c) => c.caseId === created.caseId);
+  const sinSub = data.find((c) => c.caseId !== created.caseId);
+  assert.equal(conSub.subtasksCount, 3);
+  assert.equal(conSub.subtasksDoneCount, 2);
+  assert.equal(sinSub.subtasksCount, 0);
+  assert.equal(sinSub.subtasksDoneCount, 0);
+});
+
 // ---------- get ----------
 test('get: caseId existente => 200 con Case completo', async () => {
   const store = createMemoryStore();

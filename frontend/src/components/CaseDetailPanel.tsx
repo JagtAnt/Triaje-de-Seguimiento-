@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, CheckCircle2, Copy, Loader2, Sparkles, StickyNote, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Sparkles, StickyNote, X } from 'lucide-react';
 import type { CaseItem } from '../types/triaje';
 import { formatRelativeMinutes, formatShortDateLocal } from '../utils/time';
 import { CaseStatusPill, PrioritySignalBars } from './StatusAndPriority';
+import { CaseTrace } from './CaseTrace';
+import { TaskFilament } from './TaskFilament';
+import { LogoMark } from './LogoMark';
 import { StickyNoteModal } from './StickyNoteModal';
 
 interface CaseDetailContentProps {
@@ -171,6 +174,28 @@ function CaseDetailInner({
     setCopiedDraft(false);
   }, [caseDetail?.caseId]);
 
+  // La animación de "resuelto" solo se ve al resolverlo aquí (abierto -> resuelto en el mismo
+  // caso), no cada vez que se abre un caso que ya estaba resuelto.
+  const lastSeenRef = useRef<{ caseId?: string; status?: string }>({});
+  const [celebrateCaseId, setCelebrateCaseId] = useState<string | null>(null);
+  useEffect(() => {
+    const prev = lastSeenRef.current;
+    lastSeenRef.current = { caseId: caseDetail?.caseId, status: caseDetail?.status };
+    if (
+      caseDetail &&
+      prev.caseId === caseDetail.caseId &&
+      prev.status === 'open' &&
+      caseDetail.status === 'resolved'
+    ) {
+      setCelebrateCaseId(caseDetail.caseId);
+    }
+  }, [caseDetail?.caseId, caseDetail?.status]);
+  useEffect(() => {
+    if (!celebrateCaseId) return;
+    const timer = window.setTimeout(() => setCelebrateCaseId(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [celebrateCaseId]);
+
   if (isLoading) {
     return (
       <div className="p-6 sm:p-7">
@@ -200,11 +225,10 @@ function CaseDetailInner({
   const nowMs = Date.now();
   const subtasks = Array.isArray(caseDetail.subtasks) ? caseDetail.subtasks : [];
   const completedCount = subtasks.filter((s) => s.done).length;
-  const progressPct =
-    subtasks.length > 0 ? Math.round((completedCount / subtasks.length) * 100) : 0;
   const hasTriage = Boolean(caseDetail.triageResult);
   const draftText = caseDetail.triageResult?.customerUpdateDraft || '';
   const isResolved = caseDetail.status === 'resolved';
+  const justResolved = isResolved && celebrateCaseId === caseDetail.caseId;
 
   const handleCopyDraft = async () => {
     if (!draftText || typeof navigator === 'undefined' || !navigator.clipboard) {
@@ -242,24 +266,28 @@ function CaseDetailInner({
       aria-label={`Detalle del caso ${caseDetail.caseId}`}
       className="divide-y divide-white/[0.1]"
     >
-      {/* Bloque a) Cabecera: ID mono + píldora de estado + transición única a resolved */}
-      <motion.div {...blockMotion(0)} className="px-6 py-5 sm:px-7">
+      {/* Bloque a) Cabecera: píldora de estado + rastro del caso + transición única a resolved */}
+      {/* relative z-30: el panel del rastro debe quedar por encima de los bloques siguientes */}
+      <motion.div {...blockMotion(0)} className="relative z-30 px-6 py-5 sm:px-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="font-mono text-[12px] font-semibold text-slate-300 tabular-nums">
-              {caseDetail.caseId}
-            </span>
             <CaseStatusPill
               status={caseDetail.status}
               updatedAt={caseDetail.updatedAt}
               nowMs={nowMs}
             />
+            {/* Rastro: ID completo, fechas y estado, a un clic y sin ocupar la cabecera */}
+            <CaseTrace caseDetail={caseDetail} />
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             {isResolved ? (
               <span className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-sky-400/25 bg-sky-400/10 px-3.5 font-sans text-[13px] font-medium text-sky-200">
-                <CheckCircle2 className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                {justResolved ? (
+                  <LogoMark size={18} variant="resolve" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                )}
                 <span>Caso resuelto</span>
               </span>
             ) : (
@@ -316,7 +344,7 @@ function CaseDetailInner({
       </motion.div>
 
       {/* Bloque c) Fila Triaje: solo permite generar si aún no existe triageResult */}
-      <motion.div {...blockMotion(2)} className="px-6 py-4 sm:px-7">
+      <motion.div {...blockMotion(2)} data-tour="triage" className="px-6 py-4 sm:px-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2 text-[14px] font-medium text-white">
             <Sparkles
@@ -338,7 +366,7 @@ function CaseDetailInner({
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-100 px-4 py-2 text-[14px] font-semibold text-slate-950 transition-colors duration-150 hover:bg-white disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)]"
             >
               {isTriaging ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <LogoMark size={18} variant="thinking" />
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
               )}
@@ -430,20 +458,12 @@ function CaseDetailInner({
         </div>
 
         {subtasks.length > 0 && (
-          <div
-            role="progressbar"
-            aria-valuenow={progressPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Progreso de subtareas"
-            className="mt-2.5 h-[4px] w-full overflow-hidden rounded-full bg-white/10"
-          >
-            <div
-              className="h-full rounded-full transition-all duration-300 ease-out"
-              style={{
-                width: `${progressPct}%`,
-                backgroundColor: 'var(--lamp-color)',
-              }}
+          <div className="mt-3">
+            <TaskFilament
+              done={completedCount}
+              total={subtasks.length}
+              size="full"
+              showLabel={false}
             />
           </div>
         )}

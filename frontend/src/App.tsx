@@ -15,6 +15,15 @@ import { TopBar } from './components/TopBar';
 import { NewCaseModal } from './components/NewCaseModal';
 import { CasesView } from './views/CasesView';
 import { AnalyticsView } from './views/AnalyticsView';
+import {
+  ANALYTICS_GUIDE_LABELS,
+  ANALYTICS_GUIDE_STEPS,
+  ANALYTICS_GUIDE_STORAGE_KEY,
+  GuidedTour,
+  useFirstVisitGuide,
+} from './components/GuidedTour';
+import { flushSync } from 'react-dom';
+import type { GuideStep } from './components/GuidedTour';
 
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>('cases');
@@ -58,6 +67,14 @@ export default function App() {
   // un cambio real de caso activo y registra context_switch; el cliente no escribe eventos.
   const focusQueueRef = useRef(createFocusQueue((caseId) => apiClient.focusCase(caseId)));
 
+  // Guía de primera visita: se abre sola la primera vez y luego desde el botón "Guía".
+  const guide = useFirstVisitGuide();
+  // Guía de Analítica: se ofrece la primera vez que se abre esa pantalla (nunca encima de la otra).
+  const analyticsGuide = useFirstVisitGuide(
+    ANALYTICS_GUIDE_STORAGE_KEY,
+    activeView === 'analytics' && !guide.isOpen
+  );
+
   const activeLamp = getLampPalette(lampFilter);
 
   useEffect(() => {
@@ -74,7 +91,14 @@ export default function App() {
   }, []);
 
   const hydrateMissingDetails = useCallback(async (list: CaseSummary[]) => {
+    // Si GET /cases ya trae los conteos de subtareas, no se pide el detalle de cada caso
+    // (N+1). Con el throttling del stage (burst 10) eso causaba 429 con 10 o mas casos.
     const missingIds = list
+      .filter(
+        (item) =>
+          typeof item.subtasksCount !== 'number' ||
+          typeof item.subtasksDoneCount !== 'number'
+      )
       .map((item) => item.caseId)
       .filter((id) => !caseDetailsRef.current[id]);
 
@@ -300,11 +324,37 @@ export default function App() {
   };
 
   const handleNavigate = (view: ActiveView) => {
-    setActiveView(view);
-    setIsMobileSheetOpen(false);
+    // Fundido corto entre Casos y Analítica con la View Transitions API del navegador. Si no
+    // existe (Firefox, Safari antiguo) o el usuario reduce el movimiento, cambia sin animación.
+    const doc = document as Document & {
+      startViewTransition?: (update: () => void) => unknown;
+    };
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (view !== activeView && doc.startViewTransition && !reduceMotion) {
+      doc.startViewTransition(() => {
+        flushSync(() => {
+          setActiveView(view);
+          setIsMobileSheetOpen(false);
+        });
+      });
+    } else {
+      setActiveView(view);
+      setIsMobileSheetOpen(false);
+    }
     if (view === 'analytics') {
       loadCases();
       loadAnalytics();
+    }
+  };
+
+  // Los pasos que señalan la lista o el detalle necesitan la vista de Casos montada.
+  // No se selecciona ningún caso: abrir uno registraría un cambio de contexto real en la analítica.
+  const handleGuideStep = (step: GuideStep) => {
+    const needsCasesView = step.targets.some((t) =>
+      ['case-list', 'triage', 'case-detail'].includes(t)
+    );
+    if (needsCasesView && activeView !== 'cases') {
+      setActiveView('cases');
     }
   };
 
@@ -325,6 +375,7 @@ export default function App() {
           activeView={activeView}
           onNavigate={handleNavigate}
           onOpenNewCase={() => setIsNewCaseOpen(true)}
+          onOpenGuide={activeView === 'analytics' ? analyticsGuide.open : guide.open}
         />
 
         <main className="relative w-full flex-1">
@@ -373,6 +424,14 @@ export default function App() {
         onClose={() => setIsNewCaseOpen(false)}
         onSubmit={handleCreateCase}
         isSubmitting={isCreatingCase}
+      />
+
+      <GuidedTour isOpen={guide.isOpen} onClose={guide.close} onStep={handleGuideStep} />
+      <GuidedTour
+        isOpen={analyticsGuide.isOpen && activeView === 'analytics'}
+        onClose={analyticsGuide.close}
+        steps={ANALYTICS_GUIDE_STEPS}
+        labels={ANALYTICS_GUIDE_LABELS}
       />
     </div>
   );

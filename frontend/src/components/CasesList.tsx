@@ -4,6 +4,8 @@ import { ChevronRight } from 'lucide-react';
 import type { CaseSummary } from '../types/triaje';
 import { formatRelativeMinutes } from '../utils/time';
 import { CaseStatusPill, PrioritySignalBars } from './StatusAndPriority';
+import { CaseTraceCode } from './CaseTrace';
+import { TaskFilament } from './TaskFilament';
 
 interface CasesListProps {
   cases: CaseSummary[];
@@ -137,7 +139,7 @@ export function CasesList({
               className={`group relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[18px] p-4 text-left transition-all duration-[180ms] ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)] ${
                 isSelected
                   ? 'text-[#0E1116] opacity-100'
-                  : 'text-slate-200 opacity-90 hover:translate-x-[2px] hover:border-white/30 hover:text-white hover:opacity-100 motion-reduce:hover:translate-x-0'
+                  : 'text-slate-200 hover:translate-x-[2px] hover:border-white/30 hover:text-white hover:opacity-100 motion-reduce:hover:translate-x-0'
               }`}
             >
               {/* Reflejo especular líquido en el borde superior */}
@@ -156,7 +158,7 @@ export function CasesList({
               />
 
               <div className="relative z-10 min-w-0 flex-1">
-                {/* Nivel 1: píldora de estado + ID mono a la izquierda, 3 barritas de prioridad a la derecha */}
+                {/* Nivel 1: píldora de estado + código de rastro, 3 barritas de prioridad a la derecha */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <CaseStatusPill
@@ -165,13 +167,8 @@ export function CasesList({
                       nowMs={nowMs}
                       tone={isSelected ? 'light' : 'dark'}
                     />
-                    <span
-                      className={`truncate font-mono text-[12px] font-medium tabular-nums ${
-                        isSelected ? 'text-slate-600' : 'text-slate-400'
-                      }`}
-                    >
-                      {item.caseId}
-                    </span>
+                    {/* Rastro: código corto discreto; el ID completo está en el detalle del caso */}
+                    <CaseTraceCode caseId={item.caseId} tone={isSelected ? 'light' : 'dark'} />
                   </div>
 
                   <PrioritySignalBars
@@ -191,44 +188,16 @@ export function CasesList({
                   {item.note}
                 </p>
 
-                {/* Nivel 3: progreso en segmentos de 22x4px a la izquierda + tiempo a la derecha */}
+                {/* Nivel 3: filamento de progreso (se enciende por tarea) + tiempo a la derecha */}
                 <div className="mt-3 flex items-center justify-between gap-3">
                   {hasCounts ? (
-                    totalSubtasks > 0 ? (
-                      <div
-                        role="img"
-                        aria-label={`${doneSubtasks} de ${totalSubtasks} subtareas completadas`}
-                        className="flex flex-wrap items-center gap-1.5"
-                      >
-                        {Array.from({ length: totalSubtasks }, (_, idx) => {
-                          const isDone = idx < doneSubtasks;
-                          return (
-                            <span
-                              key={idx}
-                              aria-hidden="true"
-                              className="h-[4px] w-[22px] rounded-full transition-colors duration-200"
-                              style={{
-                                backgroundColor: isDone
-                                  ? isSelected
-                                    ? '#0E1116'
-                                    : 'var(--lamp-color)'
-                                  : isSelected
-                                  ? 'rgba(14, 17, 22, 0.18)'
-                                  : 'rgba(255, 255, 255, 0.15)',
-                              }}
-                            />
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <span
-                        className={`font-sans text-[12px] ${
-                          isSelected ? 'text-slate-600' : 'text-slate-400'
-                        }`}
-                      >
-                        Sin subtareas
-                      </span>
-                    )
+                    <div className="min-w-0 flex-1">
+                      <TaskFilament
+                        done={doneSubtasks}
+                        total={totalSubtasks}
+                        tone={isSelected ? 'light' : 'dark'}
+                      />
+                    </div>
                   ) : (
                     <span
                       className={`font-sans text-[12px] ${
@@ -241,7 +210,7 @@ export function CasesList({
 
                   <span
                     className={`shrink-0 whitespace-nowrap font-sans text-[12px] tabular-nums ${
-                      isSelected ? 'text-slate-600' : 'text-slate-400'
+                      isSelected ? 'text-slate-700' : 'text-slate-300'
                     }`}
                   >
                     {formatRelativeMinutes(item.updatedAt, nowMs)}

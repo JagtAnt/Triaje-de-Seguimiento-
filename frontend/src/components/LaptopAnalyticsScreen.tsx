@@ -1,9 +1,18 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Info, Loader2, Sparkles } from 'lucide-react';
+import { Info, Sparkles } from 'lucide-react';
 import { DISPLAY_TIMEZONE, STALLED_THRESHOLD_MINUTES } from '../config/config';
 import type { AnalyticsIndicators, CaseSummary } from '../types/triaje';
 import { HourlyActivityChart } from './HourlyActivityChart';
+import { LogoMark } from './LogoMark';
+import {
+  readDispersion,
+  readFocus,
+  readResolved,
+  readStalled,
+  type IndicatorReading,
+  type ReadingTone,
+} from './indicatorReading';
 
 interface LaptopAnalyticsScreenProps {
   analytics: AnalyticsIndicators | null;
@@ -100,6 +109,37 @@ function WidgetInfoButton({
   );
 }
 
+const TONE_COLOR: Record<ReadingTone, string> = {
+  good: '#7EE0A8',
+  watch: '#FFD36B',
+  alert: '#FF8A3D',
+  neutral: '#8FA2C4',
+};
+
+/** Frase que explica el número y, si aplica, una señal con texto (no solo color). */
+function ReadingLine({ reading }: { reading: IndicatorReading }) {
+  const color = TONE_COLOR[reading.tone];
+  return (
+    <p
+      className="mt-1 font-sans leading-snug text-slate-300"
+      style={{ fontSize: 'max(11.5px, 1.2cqw)' }}
+      data-tone={reading.tone}
+    >
+      {reading.toneLabel && (
+        <span className="mr-1.5 inline-flex items-center gap-1 font-medium" style={{ color }}>
+          <span
+            aria-hidden="true"
+            className="inline-block h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: color }}
+          />
+          {reading.toneLabel}:
+        </span>
+      )}
+      {reading.text}
+    </p>
+  );
+}
+
 function MiniSparkline({
   values,
   color,
@@ -181,34 +221,27 @@ function FocusBlocksSummary({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col items-center justify-center gap-2 text-center"
+      className="flex h-full min-h-0 flex-col items-center justify-center gap-1 text-center"
       aria-label={`Índice de enfoque: ${focusBlocks} ${
         focusBlocks === 1 ? 'bloque' : 'bloques'
       } y ${subtasksInBlocks} subtareas en bloques`}
     >
-      <div className="flex flex-col items-center">
+      <div className="flex items-baseline justify-center gap-2">
         <span
           className="font-display font-extralight leading-none text-[#7CC8FF] tabular-nums"
-          style={{ fontSize: 'clamp(28px, 5.4cqw, 48px)' }}
+          style={{ fontSize: 'clamp(26px, 4.4cqw, 42px)' }}
         >
           <AnimatedCountUp value={focusBlocks} />
         </span>
         <span
-          className="mt-1 font-sans font-medium text-slate-200"
+          className="font-sans font-medium text-slate-200"
           style={{ fontSize: 'max(12px, 1.35cqw)' }}
         >
           {focusBlocks === 1 ? 'bloque continuo' : 'bloques continuos'}
         </span>
       </div>
 
-      <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-sans text-[12px] text-[#94A3B8] tabular-nums">
-        <span className="font-mono font-semibold text-white">
-          <AnimatedCountUp value={subtasksInBlocks} />
-        </span>
-        <span>
-          {subtasksInBlocks === 1 ? 'subtarea en bloques' : 'subtareas en bloques'}
-        </span>
-      </div>
+      <ReadingLine reading={readFocus(focusBlocks, subtasksInBlocks, false)} />
     </div>
   );
 }
@@ -342,6 +375,7 @@ export function LaptopAnalyticsScreen({
           >
             {hasNoData ? '—' : <AnimatedCountUp value={resolvedCount} />}
           </div>
+          {!hasNoData && <ReadingLine reading={readResolved(resolvedCount)} />}
 
           <MiniSparkline values={sparkValues} color="#7CC8FF" />
         </motion.article>
@@ -349,6 +383,7 @@ export function LaptopAnalyticsScreen({
         {/* 2. ESTANCADOS */}
         <motion.article
           {...widgetEnter(1)}
+          data-tour="an-stalled"
           className="min-[480px]:col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] p-[1.3cqw]"
         >
           <div>
@@ -361,9 +396,6 @@ export function LaptopAnalyticsScreen({
               </h2>
               <WidgetInfoButton definition={`Casos pendientes sin actividad registrada por más de ${thresholdMinutes} minutos.`} />
             </div>
-            <p className="mt-0.5 font-sans text-[12px] leading-tight text-[#8FA2C4] tabular-nums">
-              Umbral: {thresholdMinutes} min
-            </p>
           </div>
 
           <div
@@ -372,6 +404,7 @@ export function LaptopAnalyticsScreen({
           >
             {hasNoData ? '—' : <AnimatedCountUp value={stalledCount} />}
           </div>
+          {!hasNoData && <ReadingLine reading={readStalled(stalledCount, thresholdMinutes)} />}
 
           <MiniSparkline
             values={[...sparkValues].reverse()}
@@ -382,6 +415,7 @@ export function LaptopAnalyticsScreen({
         {/* 3. DISPERSIÓN (contextSwitches con soporte para insufficientData) */}
         <motion.article
           {...widgetEnter(2)}
+          data-tour="an-dispersion"
           className="min-[480px]:col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] p-[1.3cqw]"
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -391,7 +425,7 @@ export function LaptopAnalyticsScreen({
             >
               DISPERSIÓN
             </h2>
-            <WidgetInfoButton definition="Tramos de 20 minutos de hoy en los que pasaste por más de 3 casos distintos." />
+            <WidgetInfoButton definition="Tramos de 20 minutos de hoy en los que pasaste por más de 3 casos distintos. Es distinto de los cambios de contexto, que cuentan cada vez que pasas de un caso a otro." />
           </div>
 
           {hasNoData ? (
@@ -406,9 +440,7 @@ export function LaptopAnalyticsScreen({
               <span className="inline-block rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 font-sans text-[12px] font-medium text-slate-200">
                 Datos insuficientes
               </span>
-              <p className="font-sans text-[11px] leading-tight text-[#8FA2C4]">
-                Sin cambios de caso registrados
-              </p>
+              <ReadingLine reading={readDispersion(0, true)} />
             </div>
           ) : (
             <div
@@ -417,6 +449,9 @@ export function LaptopAnalyticsScreen({
             >
               <AnimatedCountUp value={criticalWindowsCount} />
             </div>
+          )}
+          {!hasNoData && !contextInsufficientData && (
+            <ReadingLine reading={readDispersion(criticalWindowsCount, false)} />
           )}
 
           <MiniSparkline
@@ -462,6 +497,7 @@ export function LaptopAnalyticsScreen({
 
         <motion.article
           {...widgetEnter(4)}
+          data-tour="an-focus"
           className="min-[480px]:col-span-4 flex min-h-0 flex-col justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] p-[1.3cqw]"
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -556,7 +592,7 @@ export function LaptopAnalyticsScreen({
           </div>
         </motion.article>
 
-        <motion.div {...widgetEnter(6)} className="min-[480px]:col-span-5">
+        <motion.div {...widgetEnter(6)} data-tour="an-ai" className="min-[480px]:col-span-5">
           <button
             type="button"
             disabled={isLoadingRecommendations}
@@ -581,10 +617,7 @@ export function LaptopAnalyticsScreen({
             <div className="relative z-10 flex w-full items-center justify-between gap-2">
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/12 text-[#D6CEFF]">
                 {isLoadingRecommendations ? (
-                  <Loader2
-                    className="h-4 w-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <LogoMark size={18} variant="thinking" />
                 ) : (
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                 )}
@@ -602,13 +635,7 @@ export function LaptopAnalyticsScreen({
               style={{ fontSize: 'max(13px, 1.65cqw)' }}
             >
               {isLoadingRecommendations ? (
-                <>
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin text-[#D6CEFF]"
-                    aria-hidden="true"
-                  />
-                  <span>Generando sugerencias...</span>
-                </>
+                <span>Generando sugerencias...</span>
               ) : (
                 'Generar sugerencias'
               )}

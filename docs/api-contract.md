@@ -29,7 +29,8 @@ Request: `{ "note": "Cliente reporta cobro duplicado" }` · cabecera opcional `I
 - Sin clave, un reintento HTTP tras una respuesta perdida puede crear un caso duplicado.
 
 ### GET /cases
-`200` → `{ "data": [ { caseId, status, priority, note, updatedAt } ] }`
+`200` → `{ "data": [ { caseId, status, priority, note, updatedAt, subtasksCount, subtasksDoneCount } ] }`
+Los conteos permiten pintar el progreso de la lista sin un `GET /cases/{caseId}` por caso (evita `429` por el límite de ráfaga del stage).
 
 ### GET /cases/{caseId}
 `200` → `{ "data": { Case completo con subtasks y triageResult } }` · `404` si no existe.
