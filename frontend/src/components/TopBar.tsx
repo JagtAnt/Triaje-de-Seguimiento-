@@ -63,7 +63,7 @@ export function TopBar({ activeView, onNavigate, onOpenNewCase, onOpenGuide }: T
         {/* Zona 1: Marca en Outfit 300 */}
         <button
           type="button"
-          aria-label="Triaje Operativo"
+          aria-label="FocusDesk, triaje operativo: ir a Casos"
           onClick={() => onNavigate('cases')}
           className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg font-display text-[22px] font-light leading-none tracking-[-0.02em] text-white transition-colors hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#04060c] sm:text-[26px]"
         >
@@ -76,8 +76,13 @@ export function TopBar({ activeView, onNavigate, onOpenNewCase, onOpenGuide }: T
             className="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
             draggable={false}
           />
-          <span className="sm:hidden">Triaje</span>
-          <span className="hidden sm:inline">Triaje Operativo</span>
+          <span className="flex items-baseline gap-2.5">
+            <span>FocusDesk</span>
+            {/* Qué hace la app, en segundo plano: la marca manda, la descripción acompaña */}
+            <span className="hidden font-sans text-[13px] font-normal tracking-normal text-slate-400 lg:inline">
+              Triaje operativo
+            </span>
+          </span>
         </button>
 
         {/* Zona 2: Navegación principal (Casos / Analítica) */}

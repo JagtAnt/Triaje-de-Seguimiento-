@@ -12,9 +12,9 @@ test('LogoMark: SVG en línea, decorativo por defecto y con la clase de cada var
   assert.doesNotMatch(still, /<image|\.png|\.gif/, 'sin imágenes ni fotogramas');
   assert.match(renderToStaticMarkup(<LogoMark variant="thinking" />), /logo-mark--thinking/);
   assert.match(renderToStaticMarkup(<LogoMark variant="resolve" />), /logo-mark--resolve/);
-  const labelled = renderToStaticMarkup(<LogoMark title="Triaje Operativo" />);
+  const labelled = renderToStaticMarkup(<LogoMark title="FocusDesk" />);
   assert.match(labelled, /role="img"/);
-  assert.match(labelled, /aria-label="Triaje Operativo"/);
+  assert.match(labelled, /aria-label="FocusDesk"/);
 });
 
 test('index.html: la pantalla de carga vive dentro de #root (React la reemplaza) y respeta reducir movimiento', () => {

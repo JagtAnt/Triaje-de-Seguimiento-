@@ -40,7 +40,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     id: 'welcome',
     targets: [],
-    title: '¿Primera vez por aquí?',
+    title: '¿Primera vez en FocusDesk?',
     body: 'En un minuto te muestro cómo llevar un caso de principio a fin.',
   },
   {

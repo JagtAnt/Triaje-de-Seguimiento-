@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Triaje Operativo</title>
+    <title>FocusDesk · Triaje operativo</title>
     <!-- Logo de la app. Vite los procesa (nombre con hash), compatibles con la cache larga de S3. -->
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/brand/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="./src/assets/brand/favicon-64.png" />
     <link rel="apple-touch-icon" href="./src/assets/brand/apple-touch-icon.png" />
     <meta
       name="description"
-      content="Triaje Operativo: gestión de casos, clasificación asistida por IA, subtareas e indicadores de jornada en un entorno nocturno de enfoque."
+      content="FocusDesk: triaje operativo de casos con IA, subtareas e indicadores de tu jornada, en un escritorio nocturno pensado para el enfoque."
     />
-    <meta property="og:title" content="Triaje Operativo" />
+    <meta property="og:title" content="FocusDesk · Triaje operativo" />
     <meta
       property="og:description"
-      content="Triaje Operativo: gestión de casos, clasificación asistida por IA, subtareas e indicadores de jornada en un entorno nocturno de enfoque."
+      content="FocusDesk: triaje operativo de casos con IA, subtareas e indicadores de tu jornada, en un escritorio nocturno pensado para el enfoque."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -31,7 +31,7 @@
          Logo en SVG + CSS en línea: 0 peticiones extra y visible antes de que cargue el JS. -->
     <style>
       .splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#04060c;color:#8FA2C4;font:500 13px/1.4 system-ui,sans-serif;animation:splashIn .3s ease-out both}
-      .splash svg{width:76px;height:76px;filter:drop-shadow(0 12px 30px rgba(77,163,255,.18))}
+      .splash b{font:300 22px/1 system-ui,sans-serif;letter-spacing:-.02em;color:#fff;margin-top:-4px}.splash svg{width:76px;height:76px;filter:drop-shadow(0 12px 30px rgba(77,163,255,.18))}
       .splash .b,.splash .d{transform-box:fill-box;transform-origin:left center}
       .splash .b{animation:splashBar 1.6s cubic-bezier(.16,1,.3,1) infinite}
       .splash .b2{animation-delay:.18s}.splash .b3{animation-delay:.36s}
@@ -53,6 +53,7 @@
           <rect class="b b3" x="21" y="66" width="57" height="7.8" rx="3.9" fill="#2FCB8C"/>
           <g class="d"><circle cx="79.3" cy="69.9" r="5.8" fill="#2F7BFF"/><circle cx="79.3" cy="69.9" r="3" fill="none" stroke="#A9CBFF" stroke-width="1.3"/></g>
         </svg>
+        <b>FocusDesk</b>
         <span>Preparando tu escritorio…</span>
       </div>
     </div>
