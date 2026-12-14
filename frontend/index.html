@@ -4,8 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Triaje Operativo</title>
-    <!-- Sin favicon propio: evita la peticion 404 a /favicon.ico -->
-    <link rel="icon" href="data:," />
+    <!-- Logo de la app. Vite los procesa (nombre con hash), compatibles con la cache larga de S3. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./src/assets/brand/favicon-64.png" />
+    <link rel="apple-touch-icon" href="./src/assets/brand/apple-touch-icon.png" />
     <meta
       name="description"
       content="Triaje Operativo: gestión de casos, clasificación asistida por IA, subtareas e indicadores de jornada en un entorno nocturno de enfoque."

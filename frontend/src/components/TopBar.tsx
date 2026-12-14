@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Info, LampDesk, Plus } from 'lucide-react';
 import { IS_MOCK_MODE } from '../config/config';
+import logoUrl from '../assets/brand/logo-192.png';
 import type { ActiveView } from '../types/triaje';
 
 interface TopBarProps {
@@ -64,8 +65,17 @@ export function TopBar({ activeView, onNavigate, onOpenNewCase, onOpenGuide }: T
           type="button"
           aria-label="Triaje Operativo"
           onClick={() => onNavigate('cases')}
-          className="shrink-0 whitespace-nowrap font-display text-[22px] font-light leading-none tracking-[-0.02em] text-white transition-colors hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#04060c] sm:text-[26px]"
+          className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg font-display text-[22px] font-light leading-none tracking-[-0.02em] text-white transition-colors hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#04060c] sm:text-[26px]"
         >
+          <img
+            src={logoUrl}
+            alt=""
+            aria-hidden="true"
+            width={32}
+            height={32}
+            className="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
+            draggable={false}
+          />
           <span className="sm:hidden">Triaje</span>
           <span className="hidden sm:inline">Triaje Operativo</span>
         </button>
