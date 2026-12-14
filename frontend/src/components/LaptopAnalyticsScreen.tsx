@@ -220,32 +220,23 @@ function FocusBlocksSummary({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col items-center justify-center gap-2 text-center"
+      className="flex h-full min-h-0 flex-col items-center justify-center gap-1 text-center"
       aria-label={`Índice de enfoque: ${focusBlocks} ${
         focusBlocks === 1 ? 'bloque' : 'bloques'
       } y ${subtasksInBlocks} subtareas en bloques`}
     >
-      <div className="flex flex-col items-center">
+      <div className="flex items-baseline justify-center gap-2">
         <span
           className="font-display font-extralight leading-none text-[#7CC8FF] tabular-nums"
-          style={{ fontSize: 'clamp(28px, 5.4cqw, 48px)' }}
+          style={{ fontSize: 'clamp(26px, 4.4cqw, 42px)' }}
         >
           <AnimatedCountUp value={focusBlocks} />
         </span>
         <span
-          className="mt-1 font-sans font-medium text-slate-200"
+          className="font-sans font-medium text-slate-200"
           style={{ fontSize: 'max(12px, 1.35cqw)' }}
         >
           {focusBlocks === 1 ? 'bloque continuo' : 'bloques continuos'}
-        </span>
-      </div>
-
-      <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-sans text-[12px] text-[#94A3B8] tabular-nums">
-        <span className="font-mono font-semibold text-white">
-          <AnimatedCountUp value={subtasksInBlocks} />
-        </span>
-        <span>
-          {subtasksInBlocks === 1 ? 'subtarea en bloques' : 'subtareas en bloques'}
         </span>
       </div>
 
@@ -391,6 +382,7 @@ export function LaptopAnalyticsScreen({
         {/* 2. ESTANCADOS */}
         <motion.article
           {...widgetEnter(1)}
+          data-tour="an-stalled"
           className="min-[480px]:col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] p-[1.3cqw]"
         >
           <div>
@@ -422,6 +414,7 @@ export function LaptopAnalyticsScreen({
         {/* 3. DISPERSIÓN (contextSwitches con soporte para insufficientData) */}
         <motion.article
           {...widgetEnter(2)}
+          data-tour="an-dispersion"
           className="min-[480px]:col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] p-[1.3cqw]"
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -503,6 +496,7 @@ export function LaptopAnalyticsScreen({
 
         <motion.article
           {...widgetEnter(4)}
+          data-tour="an-focus"
           className="min-[480px]:col-span-4 flex min-h-0 flex-col justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] p-[1.3cqw]"
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -597,7 +591,7 @@ export function LaptopAnalyticsScreen({
           </div>
         </motion.article>
 
-        <motion.div {...widgetEnter(6)} className="min-[480px]:col-span-5">
+        <motion.div {...widgetEnter(6)} data-tour="an-ai" className="min-[480px]:col-span-5">
           <button
             type="button"
             disabled={isLoadingRecommendations}

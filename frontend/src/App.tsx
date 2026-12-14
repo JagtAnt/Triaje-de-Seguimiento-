@@ -15,7 +15,13 @@ import { TopBar } from './components/TopBar';
 import { NewCaseModal } from './components/NewCaseModal';
 import { CasesView } from './views/CasesView';
 import { AnalyticsView } from './views/AnalyticsView';
-import { GuidedTour, useFirstVisitGuide } from './components/GuidedTour';
+import {
+  ANALYTICS_GUIDE_LABELS,
+  ANALYTICS_GUIDE_STEPS,
+  ANALYTICS_GUIDE_STORAGE_KEY,
+  GuidedTour,
+  useFirstVisitGuide,
+} from './components/GuidedTour';
 import type { GuideStep } from './components/GuidedTour';
 
 export default function App() {
@@ -62,6 +68,11 @@ export default function App() {
 
   // Guía de primera visita: se abre sola la primera vez y luego desde el botón "Guía".
   const guide = useFirstVisitGuide();
+  // Guía de Analítica: se ofrece la primera vez que se abre esa pantalla (nunca encima de la otra).
+  const analyticsGuide = useFirstVisitGuide(
+    ANALYTICS_GUIDE_STORAGE_KEY,
+    activeView === 'analytics' && !guide.isOpen
+  );
 
   const activeLamp = getLampPalette(lampFilter);
 
@@ -348,7 +359,7 @@ export default function App() {
           activeView={activeView}
           onNavigate={handleNavigate}
           onOpenNewCase={() => setIsNewCaseOpen(true)}
-          onOpenGuide={guide.open}
+          onOpenGuide={activeView === 'analytics' ? analyticsGuide.open : guide.open}
         />
 
         <main className="relative w-full flex-1">
@@ -400,6 +411,12 @@ export default function App() {
       />
 
       <GuidedTour isOpen={guide.isOpen} onClose={guide.close} onStep={handleGuideStep} />
+      <GuidedTour
+        isOpen={analyticsGuide.isOpen && activeView === 'analytics'}
+        onClose={analyticsGuide.close}
+        steps={ANALYTICS_GUIDE_STEPS}
+        labels={ANALYTICS_GUIDE_LABELS}
+      />
     </div>
   );
 }

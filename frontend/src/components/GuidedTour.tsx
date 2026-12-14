@@ -12,6 +12,8 @@ import { useReducedMotion } from 'motion/react';
 // ejemplo, el panel de detalle en móvil), la nota se muestra centrada y sin flecha.
 
 export const GUIDE_STORAGE_KEY = 'triaje.guia.v1';
+/** La guía de Analítica se recuerda aparte: se ofrece la primera vez que se abre esa pantalla. */
+export const ANALYTICS_GUIDE_STORAGE_KEY = 'triaje.guia-analitica.v1';
 
 export interface GuideStep {
   id: string;
@@ -20,6 +22,19 @@ export interface GuideStep {
   title: string;
   body: string;
 }
+
+/** Textos de los botones que cambian según la guía. */
+export interface GuideLabels {
+  start: string;
+  skipIntro: string;
+  finish: string;
+}
+
+export const GUIDE_LABELS: GuideLabels = {
+  start: 'Muéstrame cómo',
+  skipIntro: 'Ya sé usarla',
+  finish: 'Empezar a trabajar',
+};
 
 export const GUIDE_STEPS: GuideStep[] = [
   {
@@ -60,41 +75,91 @@ export const GUIDE_STEPS: GuideStep[] = [
   },
 ];
 
+// Mini recorrido de Analítica: explica cada número con la misma nota y flecha, y une el botón de
+// la IA con el lugar donde aparecen sus sugerencias (están en extremos opuestos de la pantalla).
+export const ANALYTICS_GUIDE_STEPS: GuideStep[] = [
+  {
+    id: 'an-welcome',
+    targets: [],
+    title: 'Así se lee tu jornada',
+    body: 'Cada número trae una frase que lo explica y una señal: «Bien», «Atento» o «Revisar». Te muestro los que más importan.',
+  },
+  {
+    id: 'an-stalled',
+    targets: ['an-stalled'],
+    title: 'Casos que se quedaron quietos',
+    body: 'Cuenta los casos abiertos que llevan más de 20 minutos sin avance. Lo ideal es cero: si aparece alguno, lo abres desde el panel «Casos estancados».',
+  },
+  {
+    id: 'an-dispersion',
+    targets: ['an-dispersion'],
+    title: 'Saltar entre casos cansa',
+    body: 'Cuenta las veces que pasaste por más de 3 casos distintos en 20 minutos. Lo ideal: de 0 a 2.',
+  },
+  {
+    id: 'an-focus',
+    targets: ['an-focus'],
+    title: 'Avanzar sin interrupciones',
+    body: 'Cuenta las veces que terminaste 2 o más tareas seguidas del mismo caso. Aquí, cuanto más alto, mejor.',
+  },
+  {
+    id: 'an-ai',
+    targets: ['an-ai'],
+    title: 'Pide consejo a la IA',
+    body: 'Con estos números, la IA propone 3 sugerencias para tu jornada. Se calculan cuando pulsas el botón, no antes.',
+  },
+  {
+    id: 'an-suggestions',
+    targets: ['an-suggestions'],
+    title: 'Tus sugerencias aparecen aquí',
+    body: 'Van marcadas como sugerencias de IA: son ideas, no datos. Revísalas antes de aplicarlas.',
+  },
+];
+
+export const ANALYTICS_GUIDE_LABELS: GuideLabels = {
+  start: 'Explícame',
+  skipIntro: 'Ya la conozco',
+  finish: 'Entendido',
+};
+
 // ---------------------------------------------------------------------------------------------
 // Persistencia "ya la vio" (localStorage puede no existir o lanzar en algunos contextos).
 
-function readSeen(): boolean {
+function readSeen(key: string): boolean {
   try {
-    return window.localStorage.getItem(GUIDE_STORAGE_KEY) === 'vista';
+    return window.localStorage.getItem(key) === 'vista';
   } catch {
     return false;
   }
 }
 
-function writeSeen(): void {
+function writeSeen(key: string): void {
   try {
-    window.localStorage.setItem(GUIDE_STORAGE_KEY, 'vista');
+    window.localStorage.setItem(key, 'vista');
   } catch {
     // Sin almacenamiento: la guía volverá a ofrecerse en la próxima visita. Es aceptable.
   }
 }
 
-/** Abre la guía automáticamente en la primera visita y permite reabrirla a mano. */
-export function useFirstVisitGuide() {
+/**
+ * Abre la guía automáticamente la primera vez (mientras `enabled` sea true) y permite reabrirla
+ * a mano. Cada guía usa su propia clave de almacenamiento.
+ */
+export function useFirstVisitGuide(storageKey: string = GUIDE_STORAGE_KEY, enabled = true) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || readSeen()) return;
-    // Pequeña espera para que la lista y el panel ya estén montados y medibles.
+    if (!enabled || typeof window === 'undefined' || readSeen(storageKey)) return;
+    // Pequeña espera para que la vista ya esté montada y medible.
     const timer = window.setTimeout(() => setIsOpen(true), 700);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [storageKey, enabled]);
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => {
-    writeSeen();
+    writeSeen(storageKey);
     setIsOpen(false);
-  }, []);
+  }, [storageKey]);
 
   return { isOpen, open, close };
 }
@@ -253,9 +318,18 @@ interface GuidedTourProps {
   onClose: () => void;
   /** Se llama al entrar en cada paso (p. ej. para volver a la vista de Casos). */
   onStep?: (step: GuideStep) => void;
+  /** Pasos de la guía; el primero, sin objetivo, es la bienvenida. */
+  steps?: GuideStep[];
+  labels?: GuideLabels;
 }
 
-export function GuidedTour({ isOpen, onClose, onStep }: GuidedTourProps) {
+export function GuidedTour({
+  isOpen,
+  onClose,
+  onStep,
+  steps = GUIDE_STEPS,
+  labels = GUIDE_LABELS,
+}: GuidedTourProps) {
   const prefersReducedMotion = useReducedMotion();
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
@@ -265,11 +339,11 @@ export function GuidedTour({ isOpen, onClose, onStep }: GuidedTourProps) {
   const primaryRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  const step = GUIDE_STEPS[stepIndex];
+  const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isFirst = stepIndex === 0;
-  const isLast = stepIndex === GUIDE_STEPS.length - 1;
+  const isLast = stepIndex === steps.length - 1;
   // El paso de bienvenida no cuenta: "1 de 5" empieza en el primer paso con objetivo.
-  const countedTotal = GUIDE_STEPS.length - 1;
+  const countedTotal = steps.length - 1;
 
   useEffect(() => {
     if (isOpen) {
@@ -478,7 +552,7 @@ export function GuidedTour({ isOpen, onClose, onStep }: GuidedTourProps) {
               onClick={onClose}
               className="rounded-lg px-1 py-2 font-sans text-[13px] font-medium text-[#5C4C2E] underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1B1B]/40"
             >
-              Ya sé usarla
+              {labels.skipIntro}
             </button>
           ) : (
             <div className="flex items-center gap-1">
@@ -507,7 +581,7 @@ export function GuidedTour({ isOpen, onClose, onStep }: GuidedTourProps) {
             onClick={next}
             className="rounded-lg bg-[#1B1B1B] px-4 py-2 font-sans text-[13px] font-semibold text-[#F4EBC8] transition-colors hover:bg-[#2A2115] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1B1B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4EBC8]"
           >
-            {isFirst ? 'Muéstrame cómo' : isLast ? 'Empezar a trabajar' : 'Siguiente'}
+            {isFirst ? labels.start : isLast ? labels.finish : 'Siguiente'}
           </button>
         </div>
       </div>

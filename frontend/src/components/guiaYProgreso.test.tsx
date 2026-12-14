@@ -4,7 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { GUIDE_STEPS, arrowHeadPath, computeLayout } from './GuidedTour';
+import {
+  ANALYTICS_GUIDE_STEPS,
+  ANALYTICS_GUIDE_STORAGE_KEY,
+  GUIDE_STEPS,
+  GUIDE_STORAGE_KEY,
+  arrowHeadPath,
+  computeLayout,
+} from './GuidedTour';
+import { LaptopAnalyticsScreen } from './LaptopAnalyticsScreen';
 import { TaskFilament, progressLabel } from './TaskFilament';
 import { CaseTrace, shortCaseCode } from './CaseTrace';
 import type { CaseItem } from '../types/triaje';
@@ -112,4 +120,32 @@ test('rastro: el chip muestra el código corto y no el ID completo hasta abrirlo
   assert.match(html, /#83q96g/);
   assert.match(html, /aria-expanded="false"/);
   assert.doesNotMatch(html, /case-1797264912827-83q96g/);
+});
+
+test('Guía de Analítica: bienvenida sin objetivo y un paso por indicador clave, hasta las sugerencias', () => {
+  assert.equal(ANALYTICS_GUIDE_STEPS[0].targets.length, 0);
+  assert.deepEqual(
+    ANALYTICS_GUIDE_STEPS.slice(1).map((s) => s.targets[0]),
+    ['an-stalled', 'an-dispersion', 'an-focus', 'an-ai', 'an-suggestions']
+  );
+  const ids = new Set([...GUIDE_STEPS, ...ANALYTICS_GUIDE_STEPS].map((s) => s.id));
+  assert.equal(ids.size, GUIDE_STEPS.length + ANALYTICS_GUIDE_STEPS.length, 'ids únicos');
+  assert.notEqual(ANALYTICS_GUIDE_STORAGE_KEY, GUIDE_STORAGE_KEY, 'cada guía se recuerda aparte');
+});
+
+test('La pantalla de Analítica marca los objetivos que usa su guía', () => {
+  const html = renderToStaticMarkup(
+    <LaptopAnalyticsScreen
+      analytics={null}
+      cases={[]}
+      isLoadingAnalytics={false}
+      analyticsError=""
+      isLoadingRecommendations={false}
+      hasRecommendations={false}
+      onGenerateRecommendations={() => {}}
+    />
+  );
+  for (const target of ['an-stalled', 'an-dispersion', 'an-focus', 'an-ai']) {
+    assert.match(html, new RegExp(`data-tour="${target}"`));
+  }
 });

@@ -70,11 +70,13 @@ export function AnalyticsView({
       leftPanel={
         <div className="space-y-4">
           <BottlenecksPanel bottlenecks={analytics?.bottlenecks} />
-          <SuggestionsStickyColumn
-            recommendationsData={recommendationsData}
-            isLoading={isLoadingRecommendations}
-            error={recommendationsError}
-          />
+          <div data-tour="an-suggestions">
+            <SuggestionsStickyColumn
+              recommendationsData={recommendationsData}
+              isLoading={isLoadingRecommendations}
+              error={recommendationsError}
+            />
+          </div>
         </div>
       }
       rightPanel={
