@@ -27,7 +27,7 @@ export function CaseTraceCode({ caseId, tone = 'dark' }: CaseTraceCodeProps) {
     <span
       title={`Rastro del caso: ${caseId}`}
       className={`truncate font-mono text-[11px] tabular-nums ${
-        tone === 'light' ? 'text-slate-500' : 'text-slate-400'
+        tone === 'light' ? 'text-slate-600' : 'text-slate-300'
       }`}
     >
       #{shortCaseCode(caseId)}

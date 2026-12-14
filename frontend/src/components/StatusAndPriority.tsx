@@ -47,6 +47,8 @@ const PILL_META: Record<
   },
 };
 
+const PILL_DARK_SURFACE = 'rgba(8, 12, 22, 0.78)';
+
 export function CaseStatusPill({
   status,
   updatedAt,
@@ -60,8 +62,11 @@ export function CaseStatusPill({
   return (
     <span
       style={{
-        backgroundColor: isLight ? meta.lightBg : meta.darkBg,
+        backgroundColor: isLight ? meta.lightBg : PILL_DARK_SURFACE,
         color: isLight ? meta.lightText : meta.darkText,
+        // En tono oscuro: superficie propia + borde del color del estado. Antes el fondo era el
+        // color al 14% y, bajo el foco de la lámpara, la píldora azul quedaba ilegible.
+        boxShadow: isLight ? undefined : `inset 0 0 0 1px ${meta.darkBg.replace('0.14', '0.55')}`,
       }}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-sans text-[12px] font-medium leading-none"
     >

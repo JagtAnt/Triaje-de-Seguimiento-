@@ -22,6 +22,7 @@ import {
   GuidedTour,
   useFirstVisitGuide,
 } from './components/GuidedTour';
+import { flushSync } from 'react-dom';
 import type { GuideStep } from './components/GuidedTour';
 
 export default function App() {
@@ -323,8 +324,23 @@ export default function App() {
   };
 
   const handleNavigate = (view: ActiveView) => {
-    setActiveView(view);
-    setIsMobileSheetOpen(false);
+    // Fundido corto entre Casos y Analítica con la View Transitions API del navegador. Si no
+    // existe (Firefox, Safari antiguo) o el usuario reduce el movimiento, cambia sin animación.
+    const doc = document as Document & {
+      startViewTransition?: (update: () => void) => unknown;
+    };
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (view !== activeView && doc.startViewTransition && !reduceMotion) {
+      doc.startViewTransition(() => {
+        flushSync(() => {
+          setActiveView(view);
+          setIsMobileSheetOpen(false);
+        });
+      });
+    } else {
+      setActiveView(view);
+      setIsMobileSheetOpen(false);
+    }
     if (view === 'analytics') {
       loadCases();
       loadAnalytics();

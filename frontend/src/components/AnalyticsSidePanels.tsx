@@ -1,9 +1,10 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Activity, AlertTriangle, ArrowUpRight, Loader2, Sparkles } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowUpRight, Sparkles } from 'lucide-react';
 import { IS_MOCK_MODE } from '../config/config';
 import type { Bottlenecks, CaseSummary, RecommendationsResponse } from '../types/triaje';
 import { formatRelativeMinutes } from '../utils/time';
+import { LogoMark } from './LogoMark';
 import { contextSwitchesHint } from './indicatorReading';
 
 // --- Presion operativa (bottlenecks): presentacion por estado, respetando el diseño glass-panel ---
@@ -233,10 +234,7 @@ export function SuggestionsStickyColumn({
         className="space-y-3"
       >
         <div className="flex items-center gap-2.5 rounded-xl border border-[#8B7CFF]/35 bg-[#0c1224]/80 px-4 py-3 text-sm font-medium text-slate-100 backdrop-blur-md">
-          <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-[#8B7CFF]"
-            aria-hidden="true"
-          />
+          <LogoMark size={20} variant="thinking" className="shrink-0" />
           <span>Generando 3 recomendaciones...</span>
         </div>
 

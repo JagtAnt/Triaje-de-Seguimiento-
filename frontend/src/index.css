@@ -263,3 +263,66 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Logo animado (LogoMark.tsx). Solo transform/opacity: lo mueve la GPU, sin imágenes.
+   --------------------------------------------------------------------------------------------- */
+.logo-mark__bar,
+.logo-mark__dot {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+/* La IA está trabajando: las barras laten en secuencia (alta, media, baja) y el punto respira. */
+.logo-mark--thinking .logo-mark__bar {
+  animation: logoLatido 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.logo-mark--thinking .logo-mark__bar--2 { animation-delay: 0.15s; }
+.logo-mark--thinking .logo-mark__bar--3 { animation-delay: 0.3s; }
+.logo-mark--thinking .logo-mark__dot {
+  transform-origin: center;
+  animation: logoRespira 1.2s ease-in-out 0.45s infinite;
+}
+
+@keyframes logoLatido {
+  0%, 100% { transform: scaleX(0.35); opacity: 0.45; }
+  45% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes logoRespira {
+  0%, 100% { transform: scale(0.8); opacity: 0.6; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+/* Caso resuelto: la barra verde se llena y el punto la recorre, una sola vez. */
+.logo-mark--resolve .logo-mark__bar--3 {
+  animation: logoLlena 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.logo-mark--resolve .logo-mark__dot {
+  animation: logoRecorre 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes logoLlena {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(1); }
+}
+@keyframes logoRecorre {
+  from { transform: translateX(-55px); opacity: 0.4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Cambio entre Casos y Analítica (View Transitions API del navegador, sin librerías). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark__bar,
+  .logo-mark__dot {
+    animation: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

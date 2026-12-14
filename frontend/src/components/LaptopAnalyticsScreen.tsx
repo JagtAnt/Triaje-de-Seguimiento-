@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Info, Loader2, Sparkles } from 'lucide-react';
+import { Info, Sparkles } from 'lucide-react';
 import { DISPLAY_TIMEZONE, STALLED_THRESHOLD_MINUTES } from '../config/config';
 import type { AnalyticsIndicators, CaseSummary } from '../types/triaje';
 import { HourlyActivityChart } from './HourlyActivityChart';
+import { LogoMark } from './LogoMark';
 import {
   readDispersion,
   readFocus,
@@ -616,10 +617,7 @@ export function LaptopAnalyticsScreen({
             <div className="relative z-10 flex w-full items-center justify-between gap-2">
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/12 text-[#D6CEFF]">
                 {isLoadingRecommendations ? (
-                  <Loader2
-                    className="h-4 w-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <LogoMark size={18} variant="thinking" />
                 ) : (
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                 )}
@@ -637,13 +635,7 @@ export function LaptopAnalyticsScreen({
               style={{ fontSize: 'max(13px, 1.65cqw)' }}
             >
               {isLoadingRecommendations ? (
-                <>
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin text-[#D6CEFF]"
-                    aria-hidden="true"
-                  />
-                  <span>Generando sugerencias...</span>
-                </>
+                <span>Generando sugerencias...</span>
               ) : (
                 'Generar sugerencias'
               )}

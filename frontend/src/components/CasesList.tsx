@@ -139,7 +139,7 @@ export function CasesList({
               className={`group relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[18px] p-4 text-left transition-all duration-[180ms] ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lamp-color)] ${
                 isSelected
                   ? 'text-[#0E1116] opacity-100'
-                  : 'text-slate-200 opacity-90 hover:translate-x-[2px] hover:border-white/30 hover:text-white hover:opacity-100 motion-reduce:hover:translate-x-0'
+                  : 'text-slate-200 hover:translate-x-[2px] hover:border-white/30 hover:text-white hover:opacity-100 motion-reduce:hover:translate-x-0'
               }`}
             >
               {/* Reflejo especular líquido en el borde superior */}
@@ -210,7 +210,7 @@ export function CasesList({
 
                   <span
                     className={`shrink-0 whitespace-nowrap font-sans text-[12px] tabular-nums ${
-                      isSelected ? 'text-slate-600' : 'text-slate-400'
+                      isSelected ? 'text-slate-700' : 'text-slate-300'
                     }`}
                   >
                     {formatRelativeMinutes(item.updatedAt, nowMs)}
