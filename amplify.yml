@@ -1,0 +1,30 @@
+# Build de AWS Amplify Hosting para FocusDesk.
+# El repo es un monorepo: la raíz es el backend (Lambda) y la app web vive en frontend/.
+# Sin este archivo Amplify ejecuta `npm run build` en la raíz y falla ("Missing script: build").
+#
+# Variables de entorno OBLIGATORIAS en Amplify (App settings > Environment variables):
+#   VITE_API_MODE      = real
+#   VITE_API_BASE_URL  = https://<api-id>.execute-api.<región>.amazonaws.com
+# Sin ellas el build se detiene a propósito (frontend/src/config/apiConfig.ts): nunca se
+# publica una versión con datos simulados por error.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # Vite 8 exige Node ^20.19 o >=22.12; la Lambda usa Node 22.
+        - nvm install 22
+        - nvm use 22
+        - node --version
+        - cd frontend && npm ci
+    build:
+      commands:
+        - nvm use 22
+        - cd frontend && npm run build
+  artifacts:
+    baseDirectory: frontend/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - frontend/node_modules/**/*
