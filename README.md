@@ -1,19 +1,176 @@
-# Triaje y Analítica Operativa
+<div align="center">
 
-Aplicación serverless para el Hackathon Código Facilito AWS (diciembre 2026): registrar casos operativos, triarlos con IA (Amazon Bedrock, Nova 2 Lite), completar subtareas y ver analítica de la jornada con recomendaciones de IA.
+<img src="frontend/src/assets/brand/logo-192.png" alt="Logo de FocusDesk" width="96" height="96" />
 
-- **Backend** (raíz del repo): una Lambda monolito con router interno y módulos (`casesModule`, `triageModule`, `focusModule`, `analyticsModule`, `recommendationModule`), DynamoDB On-Demand (tabla única PK/SK) y Bedrock vía API Converse.
-- **Frontend** (`frontend/`): SPA React 19 + Vite 8 + Tailwind 4 (aporte de P4). Funciona en modo `mock` (backend simulado en el navegador) o `real` (llama a la API HTTP).
+# FocusDesk
 
-## Estado (candidata a despliegue)
+**Triaje operativo con IA para equipos de soporte: prioriza, avanza sin saltar de caso en caso y entiende tu jornada.**
+
+Hackathon Código Facilito × AWS · diciembre 2026
+
+[Demo](https://d1o7f61w64o1ma.cloudfront.net) ·
+[Arquitectura (C4)](docs/arquitectura.md) ·
+[Casos de uso](docs/casos-de-uso.md) ·
+[Contrato de la API](docs/api-contract.md)
+
+![AWS Lambda](https://img.shields.io/badge/AWS%20Lambda-Node.js%2022-FF9900?logo=awslambda&logoColor=white)
+![Amazon Bedrock](https://img.shields.io/badge/Amazon%20Bedrock-Nova%202%20Lite-232F3E?logo=amazonwebservices&logoColor=white)
+![DynamoDB](https://img.shields.io/badge/DynamoDB-On--Demand-4053D6?logo=amazondynamodb&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Pruebas](https://img.shields.io/badge/pruebas-253%20backend%20%C2%B7%2089%20frontend-2FCB8C)
+
+<img src="docs/img/04-analitica-cerca.webp" alt="Pantalla de Analítica de FocusDesk con los indicadores de la jornada explicados en lenguaje llano" width="900" />
+
+</div>
+
+---
+
+## Índice
+
+- [El problema](#el-problema)
+- [Qué hace FocusDesk](#qué-hace-focusdesk)
+- [Capturas](#capturas)
+- [Cómo funciona](#cómo-funciona)
+- [Arquitectura](#arquitectura)
+- [Casos de uso](#casos-de-uso)
+- [Por qué es eficiente](#por-qué-es-eficiente)
+- [Estado del proyecto](#estado-del-proyecto)
+- [Desarrollo local (sin AWS)](#desarrollo-local-sin-aws)
+- [Estructura del código](#estructura-del-código)
+- [API](#api)
+- [Despliegue](#despliegue)
+- [Variables de entorno](#variables-de-entorno)
+- [Propiedades de corrección implementadas](#propiedades-de-corrección-implementadas)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+- [Notas técnicas](#notas-técnicas)
+- [Documentación](#documentación)
+
+---
+
+## El problema
+
+Un operador de soporte atiende varios casos a la vez. Llegan por distintos canales, con distinta
+urgencia, y cada interrupción lo obliga a saltar de un caso a otro. Al final del día es difícil
+responder dos preguntas simples: **¿qué debía atender primero?** y **¿por qué rindió menos de lo
+esperado?** Los gestores de tickets registran qué pasó, pero no ayudan a priorizar ni muestran el
+costo de cambiar de contexto.
+
+## Qué hace FocusDesk
+
+| | Funcionalidad | Valor para el operador |
+|---|---|---|
+| 🧭 | **Triaje con IA** (Amazon Bedrock · Nova 2 Lite) | Escribe la nota como se la contaría a un compañero y recibe prioridad, pasos a seguir y un borrador para el cliente |
+| ✅ | **Subtareas con progreso visible** | Cada tarea terminada enciende un tramo del "filamento" de la tarjeta |
+| 🔁 | **Registro automático de la jornada** | El backend registra los cambios de caso y las tareas completadas sin que el operador haga nada |
+| 📊 | **Indicadores explicados** | Dispersión, enfoque, resueltos, estancados y actividad por hora, cada uno con una frase y una señal: Bien, Atento o Revisar |
+| 💡 | **3 sugerencias de IA** | Recomendaciones para la jornada a partir de los números, siempre marcadas como sugerencias |
+| 🪔 | **Guías de primera visita** | La luz de la lámpara ilumina cada parte y una nota con una flecha la explica |
+
+**Principio de diseño:** FocusDesk separa siempre (a) **hechos registrados**, (b) **indicadores
+calculados** con fórmulas verificables y (c) **sugerencias de IA**, que nunca se presentan como hechos.
+
+## Capturas
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/01-casos.webp" alt="Vista Casos: lista con estado, prioridad y progreso, y el detalle de un caso con su triaje y el borrador para el cliente" /></td>
+    <td width="50%"><img src="docs/img/03-analitica.webp" alt="Vista Analítica en la escena del escritorio, con presión operativa, recomendaciones de IA y casos estancados" /></td>
+  </tr>
+  <tr>
+    <td><b>Casos.</b> Estado, prioridad y avance de cada caso; triaje de IA con pasos y borrador para el cliente.</td>
+    <td><b>Analítica.</b> La jornada en la laptop del escritorio, con sugerencias de IA y casos estancados a los lados.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/02-guia.webp" alt="Guía de primera visita: la luz ilumina la lista de casos y una nota adhesiva con una flecha la explica" /></td>
+    <td><img src="docs/img/05-guia-analitica.webp" alt="Guía de Analítica explicando el indicador de dispersión" /></td>
+  </tr>
+  <tr>
+    <td><b>Guía de primera visita.</b> La lámpara ilumina cada parte de la pantalla.</td>
+    <td><b>Guía de Analítica.</b> Explica cada indicador la primera vez que se abre.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/img/06-movil-casos.webp" alt="FocusDesk en un teléfono: filtros y lista de casos" width="260" />
+  <br/><sub>También funciona en el teléfono.</sub>
+</p>
+
+> Las capturas se tomaron con el build de demostración (datos simulados en el navegador), a 1440 × 900 y 390 × 844.
+
+## Cómo funciona
+
+1. **Registrar.** El operador crea un caso con una nota libre.
+2. **Ordenar.** Pide el triaje: Bedrock devuelve prioridad, subtareas y un borrador; FocusDesk lo valida y lo guarda para no volver a pagarlo.
+3. **Avanzar.** Completa subtareas y resuelve casos. Cada acción y su evento se guardan en una sola transacción.
+4. **Medir.** Al abrir otro caso, el backend registra el cambio de contexto solo si realmente cambió.
+5. **Entender.** Analítica calcula los indicadores con fórmulas puras y los explica en lenguaje llano.
+6. **Mejorar.** La IA recibe solo los números de la jornada y propone 3 sugerencias.
+
+## Arquitectura
+
+Documentada con el **modelo C4** (contexto, contenedores y componentes), más vistas dinámica, de
+despliegue y de datos: **[docs/arquitectura.md](docs/arquitectura.md)**.
+
+```mermaid
+flowchart LR
+  op["👤 <b>Operador</b>"] -- "HTTPS" --> cf["<b>CloudFront + S3</b><br/>app React estática"]
+  op -- "HTTPS · JSON" --> api["<b>API Gateway + Lambda</b><br/>Node.js 22 · router + 5 módulos"]
+  api -- "transacciones" --> db[("<b>DynamoDB</b><br/>tabla única On-Demand")]
+  api -- "Converse · bajo demanda" --> ai["<b>Amazon Bedrock</b><br/>Nova 2 Lite"]
+
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+  class op person
+  class cf,api,db container
+  class ai external
+```
+
+| Capa | Tecnología |
+|---|---|
+| Interfaz | React 19, Vite 8, TypeScript, Tailwind 4, motion, lucide-react |
+| Entrega | Amazon S3 (sitio estático) + Amazon CloudFront |
+| API | Amazon API Gateway (HTTP API) + AWS Lambda (Node.js 22) |
+| Datos | Amazon DynamoDB On-Demand, diseño de tabla única |
+| IA | Amazon Bedrock, API Converse, Amazon Nova 2 Lite |
+| Infraestructura | AWS CloudFormation + scripts de PowerShell y bash (CloudShell) |
+
+## Casos de uso
+
+10 casos de uso con su diagrama y sus flujos alternativos: **[docs/casos-de-uso.md](docs/casos-de-uso.md)**.
+
+| ID | Caso de uso | IA |
+|---|---|---|
+| UC-01 | Registrar un caso | |
+| UC-02 | Obtener el triaje con IA | ✅ |
+| UC-03 | Avanzar las subtareas | |
+| UC-04 | Resolver un caso | |
+| UC-05 | Cambiar de caso (registro automático) | |
+| UC-06 | Revisar la jornada | |
+| UC-07 | Pedir sugerencias a la IA | ✅ |
+| UC-08 | Atender casos estancados | |
+| UC-09 | Aprender a usar la app (guías) | |
+| UC-10 | Consultar el rastro de un caso | |
+
+## Por qué es eficiente
+
+| Criterio | Cómo lo resuelve FocusDesk |
+|---|---|
+| **Rendimiento** | API de 35 a 55 ms y triaje real de 1,6 s (medidos en el despliegue del 14 dic 2026). La lista trae los conteos de subtareas en una sola llamada, en vez de una llamada por caso |
+| **Menor consumo de recursos** | Todo serverless y On-Demand: sin servidores encendidos. La IA se llama solo al pulsar un botón y un triaje nunca se paga dos veces. El JS pasa de 483 KB a 148 KB con gzip |
+| **Escalabilidad** | Lambda y DynamoDB escalan solos; una sola `Query` por usuario alimenta toda la analítica |
+| **Facilidad de mantenimiento** | Una Lambda con módulos de responsabilidad única, fórmulas puras, la misma suite de contrato para el almacén en memoria y el de DynamoDB, y 342 pruebas automatizadas |
+| **Confiabilidad** | Transacciones todo-o-nada, idempotencia al crear y control de concurrencia en el triaje y en el foco |
+
+## Estado del proyecto
 
 | Área | Estado |
 |---|---|
-| Backend: casos, triaje, foco y eventos, analítica, recomendaciones | Implementado; `npm test`: 253 pruebas, 252 pasan y 1 se omite (suite de contrato contra DynamoDB Local, que requiere `DYNAMODB_LOCAL_ENDPOINT`). Bedrock simulado |
-| Frontend | Implementado; `npm test`: 67 pruebas pasan; `tsc --noEmit` limpio; `npm run test:build`: 10/10 combinaciones de build |
-| Recorrido E2E en la UI contra el backend local | `node e2e/run.mjs`: 54/54 (crear caso → triaje → subtareas → cambio de contexto con dos pestañas → analítica → presión operativa → recomendaciones → resolver → recarga) y 30/30 estados de error, carga y vacío |
-| Contra DynamoDB Local o AWS real (Lambda, API Gateway, DynamoDB, Bedrock) | **No validado** desde este repositorio. Las pruebas con `memoryStore` y con un cliente DynamoDB simulado no garantizan el comportamiento en AWS: ver [`docs/store-guarantees.md`](docs/store-guarantees.md) |
-| Publicación del frontend (S3 + CloudFront) | **No implementada**: no hay recursos ni script para ello |
+| Backend: casos, triaje, foco y eventos, analítica, recomendaciones | ✅ `npm test`: 254 pruebas, 253 pasan y 1 se omite (suite de contrato contra DynamoDB Local, que requiere `DYNAMODB_LOCAL_ENDPOINT`) |
+| Frontend | ✅ `npm test`: 89 pruebas; `tsc --noEmit` limpio; `npm run test:build`: matriz de builds válidos e inválidos |
+| Recorrido E2E en la UI contra el backend local | ✅ `node e2e/run.mjs`: 54/54 del flujo principal y 30/30 estados de error, carga y vacío |
+| Despliegue en AWS (Lambda, API Gateway, DynamoDB, Bedrock, S3, CloudFront) | ✅ Desplegado en `us-east-2` con los scripts del repositorio; triaje con Bedrock real verificado |
+| Garantías de DynamoDB bajo concurrencia real | ⚠️ Verificadas con almacén en memoria y cliente simulado; falta la suite contra DynamoDB Local ([`docs/store-guarantees.md`](docs/store-guarantees.md)) |
 
 El detalle de lo pendiente para producción está en [`docs/aws-audit.md`](docs/aws-audit.md) (sección "Preparación para despliegue").
 
@@ -29,6 +186,9 @@ Las variables de entorno se leen de `process.env`: **ningún componente carga `.
 # Backend: dependencias y pruebas
 npm ci
 npm test                      # DYNAMODB_LOCAL_ENDPOINT=http://127.0.0.1:8000 activa la suite contra DynamoDB Local
+
+# Todo en local con un comando (Linux/macOS): backend con IA simulada + frontend en http://127.0.0.1:3000
+#   bash scripts/dev-local.sh
 
 # Backend local: router real + memoryStore + Bedrock SIMULADO, solo en 127.0.0.1
 node dev-server.js            # http://127.0.0.1:4000 (puerto con DEV_PORT)
@@ -93,8 +253,8 @@ src/
 dev-server.js               # Servidor HTTP local de desarrollo (sin AWS)
 e2e/                        # Recorrido en navegador contra el backend local (opcional)
 frontend/                   # SPA React + Vite (P4)
-docs/                       # Contratos, auditoría AWS, garantías, identidad, decisiones (ADR)
-scripts/                    # Despliegue y limpieza de infraestructura (PowerShell + AWS CLI)
+docs/                       # Arquitectura C4, casos de uso, contratos, auditoría AWS, garantías, ADR e imágenes
+scripts/                    # Despliegue y limpieza (PowerShell y bash + AWS CLI); dev-local.sh levanta todo en local
 tests/                      # Pruebas node:test del backend
 ```
 
@@ -133,6 +293,8 @@ En AWS Console > Bedrock > Model access, habilitar:
 ```powershell
 .\scripts\deploy-infra.ps1 -Region us-east-2
 ```
+Equivalente en bash (Linux o AWS CloudShell), que extrae la misma plantilla de `deploy-infra.ps1`
+para no tener dos fuentes de verdad: `bash scripts/deploy-backend.sh`.
 Crea la tabla DynamoDB, el rol IAM, la Lambda, la HTTP API y un bucket S3 para el código. **No publica el frontend.** Si el stack ya existía, actualizarlo **no** redespliega el código de la Lambda: ejecutar después el paso 4. Un stack en `ROLLBACK_COMPLETE` no se puede actualizar: eliminarlo con el paso 6 (borra también la tabla) y volver a crearlo.
 
 ### 4. Actualizar solo código Lambda (si la infra ya existe)
@@ -140,13 +302,15 @@ Crea la tabla DynamoDB, el rol IAM, la Lambda, la HTTP API y un bucket S3 para e
 .\scripts\deploy-lambda.ps1 -Region us-east-2
 ```
 
-### 5. Frontend
-No hay recursos ni script de publicación. Hasta que se definan (ver auditoría), el build se genera con:
-```powershell
-cd frontend
-$env:VITE_API_MODE = "real"; $env:VITE_API_BASE_URL = "https://<api-id>.execute-api.us-east-2.amazonaws.com"
-npm ci; npm run build      # resultado en frontend/dist
+### 5. Frontend (S3 + CloudFront)
+Desde Linux o **AWS CloudShell** (pegar una línea a la vez):
+```bash
+bash scripts/deploy-frontend.sh     # build en modo real contra la API del stack y publicación en S3
+bash scripts/deploy-cloudfront.sh   # HTTPS, compresión y caché en el borde (o invalida la caché si ya existe)
 ```
+`deploy-frontend.sh` lee `ApiEndpoint` del stack, compila con `VITE_API_MODE=real`, crea el bucket
+`triaje-frontend-<cuenta>-<región>` como sitio estático con lectura pública **solo** de ese bucket y
+sube los assets con caché larga (nombres con hash) e `index.html` sin caché.
 
 ### 6. Limpiar recursos
 ```powershell
@@ -195,3 +359,17 @@ Frontend (`frontend/.env.example`; Vite las lee del entorno o de `frontend/.env*
 - **Throttling**: la stage de la HTTP API declara rate 5 / burst 10.
 - **Timezones**: UTC en almacenamiento; zona del usuario (default `America/Bogota`) en analítica.
 - **Costo**: DynamoDB On-Demand, Lambda por invocación, Bedrock por tokens (el único costo variable relevante).
+
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [Arquitectura (C4)](docs/arquitectura.md) | Contexto, contenedores, componentes, vistas dinámica y de despliegue, modelo de datos, decisiones y atributos de calidad |
+| [Casos de uso](docs/casos-de-uso.md) | Actores, diagrama, 10 fichas y escenario de demostración |
+| [Contrato de la API](docs/api-contract.md) | Rutas, cuerpos, respuestas y errores |
+| [Contratos de datos](docs/data-contracts.md) · [Eventos](docs/event-contract.md) | Entidades, indicadores y eventos |
+| [ADR-001](docs/decisions/ADR-001-eventos-generados-por-backend.md) | Por qué los eventos los genera el backend |
+| [Auditoría de AWS](docs/aws-audit.md) · [Recursos](docs/aws-resources.md) | Seguridad, costos y preparación para producción |
+| [Garantías del almacén](docs/store-guarantees.md) · [Identidad](docs/identity.md) | Qué está verificado y límites conocidos |
+| [Especificación original](.kiro/specs/triaje-analitica-operativa/) | Requisitos, diseño y tareas |
