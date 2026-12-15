@@ -73,8 +73,9 @@ export function readFocus(
   if (focusBlocks === 0) {
     return reading('Aún no terminas 2 tareas seguidas del mismo caso.', 'watch');
   }
+  // Frase corta a propósito: la tarjeta es baja y a 1280-1440 px no cabían 3 líneas.
   return reading(
-    `${focusBlocks} ${plural(focusBlocks, 'vez', 'veces')} terminaste varias tareas seguidas del mismo caso (${subtasksInBlocks} en total).`,
+    `${subtasksInBlocks} ${plural(subtasksInBlocks, 'tarea hecha', 'tareas hechas')} en ${focusBlocks} ${plural(focusBlocks, 'racha', 'rachas')} sin cambiar de caso.`,
     'good'
   );
 }

@@ -34,10 +34,23 @@ async function widgetText(page, label) {
   return (await art.innerText()).replace(/\s+/g, ' ').trim();
 }
 const lastNumber = (s) => { const m = s.match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : null; };
+// El valor del indicador es el primer número de la tarjeta: después viene la frase explicativa
+// ("más de 20 min", "Lo ideal: 0–2"), que también lleva números.
+const firstNumber = (s) => { const m = s.match(/\d+/); return m ? Number(m[0]) : null; };
 
 {
   const browser = await chromium.launch({ channel, headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', locale: 'es-CO', timezoneId: 'America/Bogota' });
+
+  // Las guías de primera visita (GuidedTour) se abren solas en un navegador limpio y su capa
+  // bloquea los clics. Este recorrido prueba el flujo de trabajo, no la guía (cubierta por
+  // src/components/guiaYProgreso.test.tsx): se marcan como ya vistas.
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem('triaje.guia.v1', 'vista');
+      localStorage.setItem('triaje.guia-analitica.v1', 'vista');
+    } catch {}
+  });
   const page = await context.newPage();
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`[${m.type()}] ${m.text()}`); });
   page.on('pageerror', (e) => consoleErrors.push(`[pageerror] ${e.message}`));
@@ -123,13 +136,17 @@ const lastNumber = (s) => { const m = s.match(/(\d+)(?!.*\d)/); return m ? Numbe
     check('4.1 PATCH subtarea 1 => 200 y done=true', p1.status === 200 && p1.body?.data?.subtasks?.[0]?.done === true);
     await sleep(600);
     check('4.2 checkbox 1 marcado y deshabilitado', (await labels.nth(0).locator('input').isChecked()) && (await labels.nth(0).locator('input').isDisabled()));
-    check('4.3 progreso 33%', (await detailA.locator('[role="progressbar"]').getAttribute('aria-valuenow')) === '33');
+    {
+      // El filamento expone tareas hechas sobre el total (no un porcentaje): 1 de 3 = 33 %.
+      const bar = detailA.locator('[role="progressbar"]').first();
+      check('4.3 progreso 1 de 3 (33%)', (await bar.getAttribute('aria-valuenow')) === '1' && (await bar.getAttribute('aria-valuemax')) === '3');
+    }
     const p2 = await waitApi(page, 'PATCH', new RegExp(`^/cases/${caseA.caseId}$`), () => labels.nth(1).click());
     check('4.4 PATCH subtarea 2 => 200', p2.status === 200 && p2.body?.data?.subtasks?.[1]?.done === true);
     await sleep(600);
     check('4.5 contador 2/3', /2\s*\/\s*3/.test((await detailA.innerText()).replace(/\n/g, ' ')));
     const listAHtml = await page.locator('button', { hasText: noteA }).first().innerHTML();
-    check('4.6 la lista refleja 2 de 3 subtareas', listAHtml.includes('2 de 3 subtareas completadas'));
+    check('4.6 la lista refleja 2 de 3 subtareas', listAHtml.includes('aria-valuetext="2 de 3 tareas"'));
     await shot(page, '04-subtareas');
 
     // ---------- 5. Cambio de contexto ----------
@@ -178,10 +195,10 @@ const lastNumber = (s) => { const m = s.match(/(\d+)(?!.*\d)/); return m ? Numbe
     const tRes = await widgetText(page, 'RESUELTOS');
     const tSta = await widgetText(page, 'ESTANCADOS');
     const tDis = await widgetText(page, 'DISPERSIÓN');
-    check('6.1 RESUELTOS = backend', lastNumber(tRes) === A.resolvedVsStalled.resolved, `ui="${tRes}" api=${A.resolvedVsStalled.resolved}`);
-    check('6.2 ESTANCADOS = backend y umbral', lastNumber(tSta) === A.resolvedVsStalled.stalled && tSta.includes(`Umbral: ${A.resolvedVsStalled.thresholdMinutes} min`), `ui="${tSta}"`);
+    check('6.1 RESUELTOS = backend', firstNumber(tRes) === A.resolvedVsStalled.resolved, `ui="${tRes}" api=${A.resolvedVsStalled.resolved}`);
+    check('6.2 ESTANCADOS = backend y umbral', firstNumber(tSta) === A.resolvedVsStalled.stalled && tSta.includes(`más de ${A.resolvedVsStalled.thresholdMinutes} min`), `ui="${tSta}"`);
     if (A.contextSwitches.insufficientData) check('6.3 DISPERSION muestra datos insuficientes', tDis.includes('Datos insuficientes'), tDis);
-    else check('6.3 DISPERSION = backend', lastNumber(tDis) === A.contextSwitches.value && !tDis.includes('Datos insuficientes'), `ui="${tDis}" api=${JSON.stringify(A.contextSwitches)}`);
+    else check('6.3 DISPERSION = backend', firstNumber(tDis) === A.contextSwitches.value && !tDis.includes('Datos insuficientes'), `ui="${tDis}" api=${JSON.stringify(A.contextSwitches)}`);
     const focusLbl = await page.locator('[aria-label^="Índice de enfoque"]').first().getAttribute('aria-label').catch(() => null);
     const focusTxt = await widgetText(page, 'ÍNDICE DE ENFOQUE');
     if (A.focusIndex.insufficientData) check('6.4 ENFOQUE muestra datos insuficientes', focusTxt.includes('Datos insuficientes'), focusTxt);
@@ -240,7 +257,7 @@ const lastNumber = (s) => { const m = s.match(/(\d+)(?!.*\d)/); return m ? Numbe
     const A2 = an2.body.data;
     await sleep(2500);
     check('9.3 backend cuenta 1 resuelto', A2.resolvedVsStalled.resolved === A.resolvedVsStalled.resolved + 1, JSON.stringify(A2.resolvedVsStalled));
-    check('9.4 RESUELTOS en la UI se actualiza', lastNumber(await widgetText(page, 'RESUELTOS')) === A2.resolvedVsStalled.resolved);
+    check('9.4 RESUELTOS en la UI se actualiza', firstNumber(await widgetText(page, 'RESUELTOS')) === A2.resolvedVsStalled.resolved);
     check('9.5 cambios de contexto del backend crecieron', A2.bottlenecks.totalContextSwitches === A.bottlenecks.totalContextSwitches + 1, `${A.bottlenecks.totalContextSwitches} -> ${A2.bottlenecks.totalContextSwitches}`);
     const bTxt2 = (await page.locator('section[aria-label="Presión operativa"]').first().innerText()).replace(/\s+/g, ' ');
     check('9.6 panel de presion refleja el nuevo total', bTxt2.includes(`Cambios de contexto ${A2.bottlenecks.totalContextSwitches}`), bTxt2);

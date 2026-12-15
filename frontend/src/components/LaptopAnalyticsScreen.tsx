@@ -221,7 +221,7 @@ function FocusBlocksSummary({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col items-center justify-center gap-1 text-center"
+      className="flex h-full min-h-0 flex-col items-center justify-center gap-0 text-center"
       aria-label={`Índice de enfoque: ${focusBlocks} ${
         focusBlocks === 1 ? 'bloque' : 'bloques'
       } y ${subtasksInBlocks} subtareas en bloques`}
@@ -229,7 +229,7 @@ function FocusBlocksSummary({
       <div className="flex items-baseline justify-center gap-2">
         <span
           className="font-display font-extralight leading-none text-[#7CC8FF] tabular-nums"
-          style={{ fontSize: 'clamp(26px, 4.4cqw, 42px)' }}
+          style={{ fontSize: 'clamp(20px, 4.4cqw, 42px)' }}
         >
           <AnimatedCountUp value={focusBlocks} />
         </span>
@@ -241,7 +241,10 @@ function FocusBlocksSummary({
         </span>
       </div>
 
-      <ReadingLine reading={readFocus(focusBlocks, subtasksInBlocks, false)} />
+      {/* En pantallas de laptop chicas (< 560 px) no cabe: ver .lectura-enfoque en index.css */}
+      <div className="lectura-enfoque">
+        <ReadingLine reading={readFocus(focusBlocks, subtasksInBlocks, false)} />
+      </div>
     </div>
   );
 }

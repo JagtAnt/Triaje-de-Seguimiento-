@@ -31,7 +31,8 @@ test('readStalled: cero es bien, cualquier estancado pide revisar, con singular 
 test('readFocus y readResolved: frases en voz activa', () => {
   assert.equal(readFocus(0, 0, true).tone, 'neutral');
   assert.equal(readFocus(0, 0, false).tone, 'watch');
-  assert.equal(readFocus(4, 9, false).text, '4 veces terminaste varias tareas seguidas del mismo caso (9 en total).');
+  assert.equal(readFocus(4, 9, false).text, '9 tareas hechas en 4 rachas sin cambiar de caso.');
+  assert.equal(readFocus(1, 2, false).text, '2 tareas hechas en 1 racha sin cambiar de caso.');
   assert.equal(readResolved(0).text, 'Aún no cierras ningún caso.');
   assert.equal(readResolved(1).text, '1 caso cerrado en total.');
 });

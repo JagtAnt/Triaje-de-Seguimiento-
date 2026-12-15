@@ -137,7 +137,7 @@ test('Analítica explica cada número con una frase y una señal con texto', () 
   assert.match(html, /data-tone="alert"/);
   assert.match(html, /Revisar/);
   assert.match(html, /2 casos llevan más de 20 min sin avance\./);
-  assert.match(html, /1 vez terminaste varias tareas seguidas del mismo caso \(2 en total\)\./);
+  assert.match(html, /2 tareas hechas en 1 racha sin cambiar de caso\./);
   assert.match(html, /3 casos cerrados en total\./);
 });
 

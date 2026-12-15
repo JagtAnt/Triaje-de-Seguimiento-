@@ -326,3 +326,11 @@
     animation: none;
   }
 }
+
+/* Índice de enfoque: con la pantalla de la laptop por debajo de 560 px (ventanas de 1280-1366 px)
+   no caben el número y la frase; queda el número y la explicación sigue en el botón (i) y en la guía. */
+@container (max-width: 560px) {
+  .lectura-enfoque {
+    display: none;
+  }
+}
