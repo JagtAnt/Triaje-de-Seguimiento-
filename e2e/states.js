@@ -19,6 +19,16 @@ const json = (status, body) => ({ status, contentType: 'application/json', heade
 {
   const browser = await chromium.launch({ channel, headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+
+  // Las guías de primera visita (GuidedTour) se abren solas en un navegador limpio y su capa
+  // bloquea los clics. Este recorrido prueba el flujo de trabajo, no la guía (cubierta por
+  // src/components/guiaYProgreso.test.tsx): se marcan como ya vistas.
+  await ctx.addInitScript(() => {
+    try {
+      localStorage.setItem('triaje.guia.v1', 'vista');
+      localStorage.setItem('triaje.guia-analitica.v1', 'vista');
+    } catch {}
+  });
   const page = await ctx.newPage();
   page.on('response', (r) => { if (r.status() >= 400) notFound.push(`${r.status()} ${r.request().method()} ${r.url()}`); });
   const nav = (name) => page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name });
@@ -154,7 +164,7 @@ const json = (status, body) => ({ status, contentType: 'application/json', heade
     check('G.1 dispersion sin datos muestra "Datos insuficientes"', dTxt.includes('Datos insuficientes'), dTxt);
     check('G.2 la explicacion de datos insuficientes NO cita la regla eliminada (minimo 4)', !/Mínimo 4/.test(dTxt), dTxt);
     const eTxt = (await page.locator('article', { has: page.locator('h2', { hasText: /^ESTANCADOS$/ }) }).first().innerText()).replace(/\s+/g, ' ');
-    check('G.3 umbral configurable reflejado (45 min)', eTxt.includes('Umbral: 45 min'), eTxt);
+    check('G.3 umbral configurable reflejado (45 min)', eTxt.includes('más de 45 min'), eTxt);
     const infoBtn = await page.locator('article', { has: page.locator('h2', { hasText: /^ESTANCADOS$/ }) }).first().locator('button[aria-label]').getAttribute('aria-label');
     check('G.4 la definicion de ESTANCADOS usa el umbral real', infoBtn.includes('45'), infoBtn);
     const bTxt = (await page.locator('section[aria-label="Presión operativa"]').first().innerText()).replace(/\s+/g, ' ');
