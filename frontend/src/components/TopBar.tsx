@@ -76,7 +76,8 @@ export function TopBar({ activeView, onNavigate, onOpenNewCase, onOpenGuide }: T
             className="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
             draggable={false}
           />
-          <span className="flex items-baseline gap-2.5">
+          {/* En móvil solo el logo: el nombre completo empujaba "Nuevo caso" fuera de la pantalla */}
+          <span className="hidden items-baseline gap-2.5 sm:flex">
             <span>FocusDesk</span>
             {/* Qué hace la app, en segundo plano: la marca manda, la descripción acompaña */}
             <span className="hidden font-sans text-[13px] font-normal tracking-normal text-slate-400 lg:inline">
